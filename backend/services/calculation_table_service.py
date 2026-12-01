@@ -278,13 +278,12 @@ def reconstruct_base_table(df, carbon=None, molecular_weight=None):
         (n2_slph / n2_ratio) * naphtha_ratio * 0.0416 * molecular_weight
     ).where(n2_ratio != 0, None)
 
-    # Carbon_out = Naphtha_out * Carbon / 100
-    df["Carbon_out"] = df["Naphtha_out"] * carbon / 100.0
-
-    # Naphtha_in = Carbon_out / (Carbon / 100)
-    df["Naphtha_in"] = (
-        df["Carbon_out"] / (carbon / 100.0) if carbon != 0 else df["Naphtha_out"]
-    )
+    # 6.13.0: Carbon_out (= Naphtha_out · Carbon_naphtha / 100) and Naphtha_in (= Carbon_out / (C_feed / 100)) need
+    # the carbon of the line's own DHA sample, as the isomerization workbook (Reactor sheets rows 28, 32). They are
+    # filled by the Yield calculation (backend.calculations.yield_table, `base_updates`) for lines with a DHA sample;
+    # using the feed carbon on both sides gave Naphtha_in = Naphtha_out for every line.
+    df["Carbon_out"] = None
+    df["Naphtha_in"] = None
 
     # Naphtha/H2 = (Naphtha_online * Molecular Weight) / (ESTD_H2 * 2)
     h2_denom = estd_h2 * 2.0

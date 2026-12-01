@@ -1,0 +1,10 @@
+body{font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#1b1b1b;max-width:none;margin:0}
+h1{color:#0e2841;font-size:17pt;border-bottom:2px solid #0e2841;padding-bottom:3px;margin-top:22px;break-after:avoid}
+h2{color:#0e2841;font-size:13pt;margin-top:16px;break-after:avoid}
+header h1.title{border:0;font-size:26pt;margin-bottom:2px}header .subtitle{font-size:13pt;color:#0e2841;margin:0}header .date{color:#5a5a5a}
+table{border-collapse:collapse;width:100%;margin:8px 0 2px;font-size:8.8pt;break-inside:auto}
+th{background:#0e2841 !important;color:#fff !important;text-align:left;padding:4px 6px}td{border:1px solid #c9ced6;padding:3px 6px;vertical-align:top}
+tr{break-inside:avoid}code{font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:8.8pt;background:#f2f4f7;padding:0 2px}
+img{max-width:100%;border:1px solid #c9ced6}figure{margin:8px 0}figcaption{color:#5a5a5a;font-size:9pt;font-style:italic}
+math[display=block]{margin:6px 0;font-size:11pt}p:has(> strong:first-child){}
+nav#TOC ul{list-style:none;padding-left:14px}nav#TOC>ul{padding-left:0}nav#TOC a{color:#0e2841;text-decoration:none}

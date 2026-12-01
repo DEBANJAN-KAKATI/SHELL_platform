@@ -589,8 +589,9 @@ function syncAllDataSources() {
                     const naphthaRatio = naphthaOnline / 100;
                     h2Out = (n2Slph / n2Ratio) * h2Ratio * 0.0416 * 2;
                     naphthaOut = (n2Slph / n2Ratio) * naphthaRatio * 0.0416 * mw;
-                    carbonOut = (naphthaOut * carbon) / 100;
-                    naphthaIn = (carbon !== 0) ? (carbonOut / (carbon / 100)) : naphthaOut;
+                    // 6.13.0: from the line's DHA sample (Calculation page, Yield calculation); see the merge below
+                    carbonOut = null;
+                    naphthaIn = null;
                 }
                 if (estdH2 !== 0) {
                     naphthaH2 = (naphthaOnline * mw) / (estdH2 * 2);
@@ -622,6 +623,17 @@ function syncAllDataSources() {
             };
         });
 
+        // 6.13.0: the naphtha balance of lines with a DHA sample as calculated on the Calculation page
+        try {
+            const savedBase = JSON.parse(sessionStorage.getItem('ils_base_table_state') || 'null');
+            const key = (dt, r) => `${String(dt ?? '').trim()}|${String(r ?? '').trim().replace(/^R/i, '')}`;
+            const byKey = new Map((savedBase?.rows || []).filter(r => r.Naphtha_in !== null && r.Naphtha_in !== undefined && r.Naphtha_in !== '')
+                .map(r => [key(r.DateTime ?? r['Date/Time'], r.Reactor ?? r.Sampled_reactor), r]));
+            reconstructed.forEach(row => {
+                const b = byKey.get(key(row.DateTime, row.Reactor));
+                if (b) Object.assign(row, { Naphtha_out: b.Naphtha_out, Carbon_out: b.Carbon_out, Naphtha_in: b.Naphtha_in, 'Naphtha/H2': b['Naphtha/H2'] });
+            });
+        } catch (e) { /* no saved Base table yet */ }
         customState.baseRows = reconstructed;
         customState.baseColumns = [...BASE_TABLE_COLUMNS];
     } else {

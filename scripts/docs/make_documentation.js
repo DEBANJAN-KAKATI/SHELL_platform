@@ -36,7 +36,7 @@ const c = [];
 c.push(new Paragraph({ spacing: { before: 2400, after: 200 }, children: [new TextRun({ text: 'ILS DASHBOARD', bold: true, size: 56, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'User and Technical Documentation', size: 36, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 600 }, children: [new TextRun({ text: 'Digital data integration and visualisation platform for HTE catalyst testing', size: 24, color: GREY })] }));
-c.push(p([b('Version: '), r('6.9.11 (November 2026)')]));
+c.push(p([b('Version: '), r('6.13.0 (December 2026)')]));
 c.push(p([b('Prepared by: '), r('Debanjan Kakati, Digitalization Intern (Practice School – II, BITS Pilani, Goa Campus)')]));
 c.push(p([b('Mentor: '), r('Sankar Sasmal'), r('     '), b('Line manager: '), r('Shamayita Kanungo')]));
 c.push(gap());
@@ -49,7 +49,7 @@ c.push(new Paragraph({ children: [new PageBreak()] }));
 // ---------- 1
 c.push(h1('1. Purpose and scope'));
 c.push(p('The ILS Dashboard brings together the information of a multi-reactor catalyst testing unit — the run plan, offline hydrocarbon analysis reports, online gas analysis and process exports — and turns it into checked tables, calculations, plots and printable summaries. It replaces the manual collection and copying of data between spreadsheets.'));
-c.push(p('This document has two parts: a user guide (Sections 3 to 9) for scientists and technicians who run the dashboard, the formula reference (Section 10) with every calculation as an equation, and a technical part (Sections 11 to 15) for the person who maintains or extends it.'));
+c.push(p('This document has two parts: a user guide (Sections 3 to 10) for scientists and technicians who run the dashboard, the formula reference (Section 11) with every calculation as an equation, and a technical part (Sections 12 to 16) for the person who maintains or extends it. The companion ILS Developer Guide explains the code, every formula with its source file and every value that can be changed.'));
 c.push(h2('1.1 Who uses it'));
 c.push(table([['Role', 'Typical tasks'],
   ['Scientist / project lead', 'Load the run plan, review analysis results, build plots and summaries, compare runs'],
@@ -75,12 +75,14 @@ c.push(h2('3.1 Starting the dashboard'));
 c.push(num('Open the dashboard folder and double-click run_dashboard.bat.', 'n1'));
 c.push(num('The launcher uses an existing Python environment if one works; otherwise it uses an installed Python, and only if none exists it downloads a private copy.', 'n1'));
 c.push(num('Packages are installed only the first time or after the requirements change. If the network blocks downloads, place a "wheels" folder with the packages next to the launcher; installation then works offline.', 'n1'));
-c.push(num('The browser opens the dashboard. The menu bar shows the version (for example v6.9.10) on the right.', 'n1'));
+c.push(num('The browser opens the dashboard. The menu bar shows the version (for example v6.13.0) on the right.', 'n1'));
 c.push(h2('3.2 Good to know'));
 c.push(bul('If the default port is busy, the launcher uses the next free port and prints the address.'));
 c.push(bul('If a dashboard from the same folder is already running, the launcher opens it instead of starting a second one. After an update, close the old dashboard window first.'));
 c.push(bul('Use one browser tab for a run: working data is kept per tab. The ↻ button resets the tab and the Run Number.'));
-c.push(bul('Every page has a "? Guide" button: it highlights the controls of the page one by one and explains them. The companion "Step-by-step picture guide" shows the same steps with screenshots for each process.'));
+c.push(bul('A round "?" button at the bottom right of every page starts the guide: it highlights the controls of the page one by one and explains them. The "Next" button beside it opens the next step of the workflow (Run Plan, Offline, Online, Calculation, Plots). The companion "Step-by-step picture guide" shows the same steps with screenshots.'));
+c.push(bul('OneDrive sync: the Run Plan, Offline and Online pages show a sync bar for the shared folder of the run (every process). "Sync now" loads the newest run plan, DHA reports and exports; with Auto-sync on, new files are loaded every few minutes.'));
+c.push(bul('Export Complete (Calculation, Plots, Summary Dashboard) downloads one Excel workbook with every table of the run, one sheet per table, and the plots.'));
 c.push(bul('Optional login for sharing on a network: set the DASHBOARD_USER and DASHBOARD_PASS environment variables before starting.'));
 
 // ---------- 4
@@ -90,13 +92,13 @@ c.push(cap('Table 2: Workflow'));
 c.push(table([['Step', 'Page', 'What to do'],
   ['1', 'Run Plan', 'Enter the Run Number, click the process tab, load the run-plan workbook and check Feed, Plan, DOE and Pre-run'],
   ['2', 'Analysis → Offline', 'Select the folder of hydrocarbon analysis reports and process it; optionally load the reactor valve-state map'],
-  ['3', 'Analysis → Online (Gas)', 'Import the combined gas-analysis and process export; for General_MB choose the internal standard and units'],
+  ['3', 'Analysis → Online (Gas)', 'Import the combined gas-analysis and process export; for General_MB choose the internal standard and units; for Reforming give the folder that holds all exports of the run (they are merged)'],
   ['4', 'Analysis → ZMB (General_MB)', 'Import the blank-run export and enter the liquid pump check (verified liquid feed flow)'],
   ['5', 'Analysis → Online (Liquid, General_MB)', 'Enter the liquid samples: collection window, liquid product masses and carbon content'],
-  ['6', 'Calculation', 'Isomerization: base, yield and custom tables. General_MB: Mass Balance page (reactor table and component table)'],
+  ['6', 'Calculation', 'Isomerization: base, yield and custom tables. General_MB: Mass Balance page (reactor table and component table). Reforming: base table, carbon tables, component summary and the reactor calculations'],
   ['7', 'Data Integrity', 'Review statistics and outlier flags per condition, reactor and parameter'],
   ['8', 'Plots / Summary Dashboard', 'Create plots by reactor and condition (General_MB: any component and value, carbon in → out, selectivity / yield bars); arrange up to twelve plots and one table on an A4 page'],
-  ['9', 'Save', 'Save Run Details (snapshot) or Save to Historian (run database); reload or compare runs later from Runs and History']], [700, 2600, 5726]));
+  ['9', 'Save and export', 'Save Run Details (snapshot) or Save to Historian (run database); reload or compare runs later from Runs and History; Export Complete for one Excel workbook with everything']], [700, 2600, 5726]));
 
 // ---------- 5
 c.push(h1('5. Process tabs'));
@@ -104,7 +106,7 @@ c.push(p('The three tabs sit next to the Run Number on the Run Plan page. They a
 c.push(cap('Table 3: Processes'));
 c.push(table([['Process', 'Use', 'What changes'],
   ['Isomerization', 'Default', 'Detailed hydrocarbon tables, octane values, base and yield tables, plots; Online Analysis in mole percent'],
-  ['Reforming', 'Reforming runs', 'Carbon-number tables with unidentified peaks assigned by rule, reforming calculation tabs and export, optional sync from a shared folder'],
+  ['Reforming', 'Reforming runs', 'Carbon-number tables with unidentified peaks assigned by rule; any number of reactors (catalyst and inert), each sample with the reactor of its own gas analysis; the reactor sheets of the reference workbook (H2 generation, gas, C5+, yields on feed); several exports merged automatically (Section 9)'],
   ['General_MB', 'Mass balance runs', 'As Isomerization, plus the internal-standard gas flows, the liquid entry and the blank run on the Analysis pages (Section 7), the Mass Balance calculation page (Section 8) and mass balance plots']], [1900, 1700, 5426]));
 
 // ---------- 6
@@ -193,10 +195,25 @@ c.push(p('Selectivity and yield are net values, so a product that is already in 
 c.push(h2('8.3 Mass balance plots'));
 c.push(p('On the Plots page, General_MB adds a row of choices: the data (per gas analysis, per sample, or the calculation tables), the chart, the component, the value, the basis and the reference reactant. The X–Y chart is the normal scatter plot with reactor colours, condition shapes, moving average and export, and X can be time on stream or any other value. Two bar charts show the carbon in and out per sample and reactor, and the selectivity or yield split over the chosen components.'));
 
-// ---------- 9
-c.push(h1('9. Calculations, quality checks and reporting'));
+// ---------- 9 Reforming
+c.push(h1('9. Reforming: many reactors and the reactor calculations'));
+c.push(p('Reforming runs test several reactors in parallel, catalyst and inert, with one gas chromatograph that samples them in turn. The dashboard therefore gives every hydrocarbon analysis (DHA) the reactor of its own gas analysis and calculates every reactor as the reference reforming workbook does.'));
+c.push(h2('9.1 Operating data from several exports'));
+c.push(p('The plant server writes a new export of the gas analysis and process data again and again, each covering an overlapping part of the run. Put them all in one folder (or in the synced folder) and give that folder on Online Analysis (Folder button, or the OneDrive sync). Import merges them: one line per process record, the readable copy when a line appears in several files (copies with damaged numbers lose), sorted by the time of the gas analysis. Pressing Import again picks up new exports. Show details lists the files used and any period that no export covers.'));
+c.push(h2('9.2 Reactor of every sample'));
+c.push(p('A DHA sample takes the reactor of the gas analysis whose time is closest to the sample time (from 10 minutes before to 60 minutes after, each analysis used once). Analyses exported without a reactor number but containing naphtha get the reactor that continues the sampling cycle of the chromatograph. A sample after the end of the loaded exports, or inside a pause of them, shows \"Waiting for operating data\" or \"No operating data for this period\" instead of an error and is calculated as soon as the export that covers it is loaded.'));
+c.push(h2('9.3 Reactor calculations'));
+c.push(table([['Tab', 'Content'],
+  ['Base table', 'One line per gas analysis of a reactor: run length, temperature, pressure, H2, N2 and naphtha in the reactor outlet, H2 and naphtha flows, naphtha feed, LHSV and the H2 / naphtha ratios'],
+  ['Carbon tabular and Component Summary', 'DHA composition per sample (families by carbon number) with the reactor, condition and time on stream; the summary adds H2 generation, gas yield, C5+ yield and yields on feed, which the plots use'],
+  ['Reactor calculations', 'The reactor sheet of the reference workbook for the reactor chosen: performance rows, every component in wt% and on feed (wof%), group types and yields. Show details lists the feed constants, the calibration and the data checks of the operating data']], [2600, 6426]));
+c.push(gap());
+c.push(p('Yields start a set time after the feed cut-in (12 h by default, as in the workbook; adjustable on the tab). The last test condition of a reactor carries on after its planned end until the next condition is entered in the run plan. Lines without the gas-chromatograph areas use the standard (ESTD) values, which give the same result.'));
+
+// ---------- 10
+c.push(h1('10. Calculations, quality checks and reporting'));
 c.push(bul([b('Base table: '), r('time on stream from the feed cut-in, flows derived from the analysis, feed properties from the run plan.')]));
-c.push(bul([b('Yield table: '), r('each analysis result is matched to the nearest process record within a fixed window (same reactor preferred); missing matches are shown as errors.')]));
+c.push(bul([b('Yield table (Isomerization, General_MB): '), r('every DHA sample on a feed basis with the carbon balance of the reference isomerization workbook: yields on feed, gas, C5+, hydrogen consumption, conversion of the feed n-paraffins and isomer selectivities; with the gas analysis of the sample (same reactor, within one hour) also the naphtha and hydrogen flows, LHSV and the H2 / naphtha ratio.')]));
 c.push(bul([b('Custom table: '), r('Excel-like formulas on any column, evaluated by a restricted engine (no arbitrary code), with circular-reference detection and a cell inspector that shows every input.')]));
 c.push(bul([b('Data Integrity: '), r('statistics and median-based outlier flags per run, condition, reactor and parameter; the data itself is never changed.')]));
 c.push(bul([b('Plots: '), r('colours by reactor, marker shapes by condition, optional moving average, print-quality image export; mass balance values and charts in General_MB (Section 8.3).')]));
@@ -224,12 +241,12 @@ const eqn = (label, tokens, after = '') => new Paragraph({ spacing: { before: 60
 const steps = (list) => list.map(t => bul(t));
 const sym = (rows) => table([['Symbol', 'Meaning', 'Where it comes from'], ...rows], [1500, 4526, 3000]);
 
-c.push(h1('10. Formula reference'));
+c.push(h1('11. Formula reference'));
 c.push(p('This chapter lists every value the dashboard calculates, page by page, as an equation with its symbols, where each input comes from, and how to get the result on the page. Flows are per hour; percentages are multiplied by 100. A value that cannot be calculated is shown as an explicit ERROR message, never as zero.'));
 c.push(note('Common symbols: t = date and time of a record; Δt = duration in hours; y = mole percent in a gas analysis (ESTD value of the export); MW = molar mass (g/mol); n_C = number of carbon atoms; m or F = mass flow (g/h); V = volume flow (Nl/h); C = carbon flow (g C/h); IS = internal standard; r = reactor; i, j = components.'));
 
 // 10.1 Run Plan
-c.push(h2('10.1 Run Plan: flows, conditions and pre-run'));
+c.push(h2('11.1 Run Plan: flows, conditions and pre-run'));
 c.push(p('The template calculates the planned flows from the flow-calculation basis on the Plan sheet; the dashboard reads the results. Conditions and the pre-run give the time windows used everywhere else.'));
 c.push(eqn('(1) H2 flow', [S('V', 'H2'), ' = ', F([S('m', 'H2')], [S('M', 'H2')]), ' × ', S('V', 'm'), ',   ', S('V', 'm'), ' = 22.4 × ', F('293', '273'), ' L/mol']));
 c.push(eqn('(2) Liquid feed, WHSV basis', [S('F', 'liq'), ' = WHSV × ', S('m', 'cat'), ' × ', S('f', 'corr')]));
@@ -246,22 +263,24 @@ c.push(sym([[ 'm_H2, M_H2', 'Hydrogen flow (g/h) and molar mass', 'DOE H2 flow; 
 c.push(p('How to get it: fill the DOE and the Plan flow basis in Excel; the Check column says what is missing. Load the file on the Run Plan page; DOE shows the flows, Pre-run the timeline and charts. Feed tables must add up to 100 ± 0.5 %.'));
 
 // 10.2 Offline / Isomerization calculation table
-c.push(h2('10.2 Offline Analysis and Calculation table (Isomerization)'));
-c.push(p('Offline Analysis reads the report values as they are (component tables and octane numbers). The Calculation table derives the reactor outlet and the yields from the online data and the feed properties of the run plan.'));
+c.push(h2('11.2 Offline Analysis and Calculation table (Isomerization)'));
+c.push(p('Offline Analysis reads the report values as they are (component tables, octane numbers, molar mass and carbon of each sample). The Calculation tables follow the reactor sheets of the reference isomerization workbook: the naphtha fed is obtained from a carbon balance between the feed and the product of every sample.'));
 c.push(eqn('(10) Base TOS', [S('TOS', 'base'), ' = ', F(['t − ', S('t', 'first record')], '1 h')]));
 c.push(eqn('(11) Naphtha in the analysis', [S('y', 'naphtha'), ' = 100 − (', S('y', 'H2'), ' + ', S('y', 'N2'), ')']));
 c.push(eqn('(12) Hydrogen out', [S('H2', 'out'), ' = ', F([S('V', 'N2')], [S('y', 'N2'), '/100']), ' × ', F([S('y', 'H2')], '100'), ' × 0.0416 × 2']));
-c.push(eqn('(13) Naphtha out', [S('N', 'out'), ' = ', F([S('V', 'N2')], [S('y', 'N2'), '/100']), ' × ', F([S('y', 'naphtha')], '100'), ' × 0.0416 × ', S('MW', 'feed')]));
-c.push(eqn('(14) Carbon out and naphtha in', [S('C', 'out'), ' = ', S('N', 'out'), ' × ', F([S('w', 'C,feed')], '100'), ',   ', S('N', 'inlet'), ' = ', F([S('C', 'out')], [S('w', 'C,feed'), '/100'])]));
-c.push(eqn('(15) Naphtha / H2', [F([S('y', 'naphtha'), ' × ', S('MW', 'feed')], [S('y', 'H2'), ' × 2'])]));
-c.push(eqn('(16) Yield of component i (wof%)', [S('Y', 'i'), ' = ', S('w', 'i'), ' × ', F([S('N', 'out')], [S('N', 'inlet')])]));
-c.push(eqn('(17) Lumps', ['C5⁺ = Total − Gas,   ', S('H2', 'consumption'), ' = Total − 100'], 'Gas = sum of the light-gas columns (C3 & below, butanes); Total = sum of the columns from C3 & below to n-octane'));
+c.push(eqn('(13) Naphtha out', [S('N', 'out'), ' = ', F([S('V', 'N2')], [S('y', 'N2'), '/100']), ' × ', F([S('y', 'naphtha')], '100'), ' × 0.0416 × ', S('MW', 'DHA')], 'MW of the sample (feed MW for a line without a sample)'));
+c.push(eqn('(14) Carbon of the product', [S('C', 'naphtha'), ' = Σ ', S('f', 'C,i'), ' · ', S('w', 'i'), ',   ', S('N', 'feed'), ' = ', F([S('N', 'out'), ' · ', S('C', 'naphtha')], [S('C', 'feed')])]));
+c.push(eqn('(15) Yield on feed of component i', [S('wof', 'i'), ' = ', S('w', 'i'), ' × ', F([S('N', 'out')], [S('N', 'feed')]), ' = ', S('w', 'i'), ' × ', F([S('C', 'feed')], [S('C', 'naphtha')])]));
+c.push(eqn('(16) Lumps', ['Total = Σ ', S('wof', 'i'), ',   C5⁺ = Total − Gas,   ', S('H2', 'consumption'), ' = Total − 100'], 'Gas = propane, butanes and the unidentified peaks lighter than C6'));
+c.push(eqn('(17) Conversion and selectivity', [S('X', 'n-Ck'), ' = 100 × ', F([S('w', 'feed,n-Ck'), ' − ', S('wof', 'n-Ck')], [S('w', 'feed,n-Ck')]), ',   ', S('S', 'j'), ' = 100 × ', F([S('wof', 'j')], [S('w', 'feed,n-Ck'), ' − ', S('wof', 'n-Ck')])], 'k = 6, 7, 8; j = isomers of n-Ck'));
+c.push(eqn('(17b) Inlet values', [S('H2', 'in'), ' = ', S('H2', 'out'), ' + ', F([S('N', 'feed'), ' · ', S('H2', 'consumption')], '100'), ',   LHSV = ', F([S('N', 'feed')], [S('ρ', 'feed'), ' · ', S('V', 'cat')]), ',   ', F('H2', 'N'), ' = ', F([S('H2', 'in'), '/2'], [S('N', 'feed'), '/', S('MW', 'feed')])]));
 c.push(sym([['V_N2', 'Nitrogen (dilution) flow, Nl/h', 'Online export'], ['y_H2, y_N2', 'H2 and N2 mole percent of the analysis', 'Online export (ESTD)'],
-  ['0.0416', 'mol per Nl (1 / 24.04)', 'constant'], ['MW_feed, w_C,feed', 'Feed molar mass and carbon wt%', 'Run Plan → Feed'], ['w_i', 'Component wt% of the DHA sample', 'Offline Table-2']]));
-c.push(p('Matching for the yield: each DHA sample takes the base record of the same reactor closest in time within ±60 minutes (equal distance: the earlier one); no match gives an ERROR row. How to get it: process the DHA folder on Offline Analysis, import the online export, then open Calculation → Base table and Yield Table and press Sync if needed.'));
+  ['0.0416', 'mol per Nl', 'constant'], ['f_C,i', 'Carbon mass fraction of component i', 'Reference workbook (fixed table)'], ['w_i, MW_DHA', 'Component wt% and molar mass of the DHA sample', 'Offline Table-2 and Table-3'],
+  ['C_feed, MW_feed, ρ_feed, w_feed', 'Feed carbon wt%, molar mass, density, n-paraffin wt%', 'Run Plan → Feed'], ['V_cat', 'Catalyst volume of the reactor', 'Run Plan → Plan']]));
+c.push(p('Matching: each DHA sample takes the base record of the same reactor closest in time within ±60 minutes (equal distance: the earlier one). The yields on feed need no match; the flows (13), (17b) do, and show an error without one. The naphtha flows of a matched record are also written back into the Base table. How to get it: process the DHA folder on Offline Analysis, import the online export, then open Calculation → Base table and Yield Table.'));
 
 // 10.3 Online General_MB
-c.push(h2('10.3 Online Analysis: internal-standard flows (General_MB)'));
+c.push(h2('11.3 Online Analysis: internal-standard flows (General_MB)'));
 c.push(eqn('(18) Feed gas composition of a condition', [S('y', 'j,feed'), ' = ', F('1', S('N', 'b')), ' Σ ', S('y', 'j,b')], 'b = bypass (reactor 0) lines inside the condition window'));
 c.push(eqn('(19) Mixed-gas molar mass', [S('MW', 'mix'), ' = ', F(['Σ ', S('y', 'j,feed'), ' · ', S('MW', 'j')], ['Σ ', S('y', 'j,feed')]), ',   ', S('y', 'mix,feed'), ' = Σ ', S('y', 'j,feed')], 'j = every gas except the IS that has a molar mass'));
 c.push(eqn('(20) IS mass fraction of the feed gas', [S('w', 'IS'), ' = ', F([S('y', 'IS,feed'), ' · ', S('MW', 'IS')], [S('y', 'IS,feed'), ' · ', S('MW', 'IS'), ' + ', S('y', 'mix,feed'), ' · ', S('MW', 'mix')])]));
@@ -277,7 +296,7 @@ c.push(sym([['y_i, y_IS', 'Mole percent of i and of the IS in the reactor line',
 c.push(p('How to get it: choose General_MB, import the export, choose Argon or N2 as Internal Standard (side panel: feed gas composition and IS flow per reactor), then choose the unit g/h, Nl/h or g C/h. The Condition column uses equation (6) for the reactor of the line.'));
 
 // 10.4 Liquid tab and ZMB
-c.push(h2('10.4 Liquid tab and ZMB pump check (General_MB)'));
+c.push(h2('11.4 Liquid tab and ZMB pump check (General_MB)'));
 c.push(eqn('(26) Sampling duration and TOS', [S('Δt', 's'), ' = ', S('t', 'finished'), ' − ', S('t', 'started'), ',   ', S('TOS', 's'), ' = ', F([S('t', 'started'), ' + ', S('t', 'finished')], '2'), ' − ', S('t', 'cut')]));
 c.push(eqn('(27) Decantation loss', ['L = 100 − 100 × ', F([S('m', 'HC'), ' + ', S('m', 'aq')], [S('m', 'TLP')])]));
 c.push(eqn('(28) Liquid product flows', [S('F', 'HC'), ' = ', F([S('m', 'TLP'), ' − ', S('m', 'aq')], [S('Δt', 's')]), ',   ', S('F', 'aq'), ' = ', F([S('m', 'aq')], [S('Δt', 's')])], 'one phase: aqueous mass = 0'));
@@ -288,7 +307,7 @@ c.push(sym([['m_TLP, m_HC, m_aq', 'Total liquid product, hydrocarbon and aqueous
 c.push(p('How to get it: on ZMB enter the start, end and mass of every repeat (verified flow appears on the right). On Online Analysis → Liquid enter the carbon wt% of the liquid feed once, then per sample the collection window, the TLP (or both phases) and the carbon wt%; the row shows the results and whether the reactor is ready for the mass and carbon balance.'));
 
 // 10.5 Mass balance
-c.push(h2('10.5 Mass Balance page (General_MB)'));
+c.push(h2('11.5 Mass Balance page (General_MB)'));
 c.push(p('For each liquid sample and reactor, the gas values are first averaged over the chosen GC lines (N lines of the reactor in the condition; by default without the first line after the change).'));
 c.push(eqn('(31) Average over the GC lines', [S('X', 'avg'), ' = ', F('1', 'N'), ' Σ ', S('X', 'l')], 'for every flow X; l = the N GC lines averaged'));
 c.push(eqn('(32) Gas feed of component j', [S('F', 'j,feed'), ' = ', S('F', 'IS,r'), ' × ', F([S('y', 'j,feed'), ' · ', S('MW', 'j')], [S('y', 'IS,feed'), ' · ', S('MW', 'IS')])]));
@@ -308,14 +327,25 @@ c.push(eqn('(43) Lumps', [S('Q', 'Gas Cn'), ' = ', S('Σ', 'i: nC = n'), S('Q', 
 c.push(p('Default reference reactant: the component with the most negative net carbon over all calculated lines (consumed most). How to get it: open Calculation → Mass Balance; the reactor table shows (31)–(37) per sample and reactor; in the component table choose the components, the reference reactant(s), the values and the basis. Hover a value to see the numbers used.'));
 
 // 10.6 Plots and Data Integrity
-c.push(h2('10.6 Plots and Data Integrity'));
+c.push(h2('11.6 Plots and Data Integrity'));
 c.push(eqn('(44) Moving average', [S('y', 'avg,k'), ' = ', F('1', S('n', 'k')), ' ', S('Σ', 'j = k−h … k+h'), S('y', 'j'), ',   h = ', F('w − 1', '2')], 'window w = 3, 5 or 7 points; n_k = points inside the window (fewer at the ends)'));
 c.push(p('Points are sorted by X; points with the same X are averaged first; the average is drawn per reactor and condition only when there are at least w distinct X values. Mass balance plots (General_MB) use equations (23)–(43) per GC line or per sample; the selectivity bar adds a grey "rest" segment = 100 − Σ S_i of the chosen components (yield: X_ref − Σ Y_i).'));
 c.push(eqn('(45) Robust score (Data Integrity)', [S('z', 'j'), ' = ', F(['0.6745 × (', S('x', 'j'), ' − ', S('x', 'med'), ')'], 'MAD')], 'MAD = median of the absolute deviations from x_med'));
 c.push(p('x_med is the median of the group (run, condition, reactor, parameter). A value is flagged as a potential outlier when |z| exceeds the chosen sensitivity (default 3.5); groups with fewer than 3 values or MAD = 0 are not scored. The data itself is never changed.'));
 
+// 11.7 Reforming
+c.push(h2('11.7 Reforming: reactor calculations'));
+c.push(p('Each gas analysis of a reactor, with its DHA sample, as one column of the reactor sheet of the reference reforming workbook.'));
+c.push(eqn('(46) H2 and N2 in the outlet', [S('y', 'H2'), ' = ', F([S('A', 'H2'), ' − ', S('b', 'H2')], [S('a', 'H2')]), ',   ', S('y', 'N2'), ' = ', F([S('A', 'N2'), ' − ', S('b', 'N2')], [S('a', 'N2')])], 'A = peak area (or ESTD ÷ response factor); a, b = GC calibration'));
+c.push(eqn('(47) Feed carbon', [S('C', 'feed'), ' = ', F(['100 · C'], ['C + H'])], 'C, H of the feed analysis (Run Plan), normalised as in the workbook'));
+c.push(eqn('(48) Naphtha balance', [S('N', 'out'), ' as (13),   ', S('N', 'feed'), ' = ', F([S('N', 'out'), ' · ', S('C', 'naphtha')], [S('C', 'feed')])], 'C_naphtha = Σ f_C,i · w_i over families × carbon numbers'));
+c.push(eqn('(49) H2 generation', [S('H2', 'gen'), ' = 100 × ', F([S('N', 'feed'), ' − ', S('N', 'out')], [S('N', 'feed')]), ',   ', S('wof', 'i'), ' = ', S('w', 'i'), ' × ', F(['100 − ', S('H2', 'gen')], '100')]));
+c.push(eqn('(50) Yields', ['Gas = Σ ', S('wof', 'C1–C4'), ',   C5⁺ = 100 − Gas − ', S('H2', 'gen')], 'Gas = paraffins C1-C4, iso-paraffins C4, olefins C2-C4, unknowns C1-C4'));
+c.push(eqn('(51) Space velocity and ratios', ['LHSV = ', F([S('N', 'feed')], [S('ρ', 'feed'), ' · ', S('V', 'cat')]), ',   ', F('H2', 'N'), ' = ', F([S('H2', 'out'), '/2'], [S('N', 'feed'), '/', S('MW', 'feed')]), ',   ', F('N', S('H2', 'inlet')), ' = ', F([S('N', 'feed')], [S('H2', 'inlet')])]));
+c.push(p('V_N2 is the N2 dilution flow and H2_inlet the H2 flow of the condition in the Run Plan DOE; temperature and pressure come from the block of the reactor. Yields are given from the yield start (12 h after the feed cut-in of the block); before it, wof% equals wt%.'));
+
 // ---------- 11
-c.push(h1('11. Technical reference'));
+c.push(h1('12. Technical reference'));
 c.push(cap('Table 7: Main code modules'));
 c.push(table([['Path', 'Responsibility'],
   ['app.py', 'Creates the web application, registers the API blueprints, serves the pages'],
@@ -326,36 +356,40 @@ c.push(table([['Path', 'Responsibility'],
   ['backend/services/mass_balance.py', 'Mass balance per sample and reactor: gas in and out of every component, liquid, balances'],
   ['frontend/js/mb_core.js', 'Shared mass balance engine of the Mass Balance and Plots pages (conversion, selectivity, yield, basis)'],
   ['frontend/js/online_liquid.js, zmb.js', 'Liquid tab of Online Analysis; blank-run import and pump check'],
-  ['backend/services/calculation_table_service.py', 'Base table; yield table in backend/calculations'],
+  ['backend/services/calculation_table_service.py', 'Base table (server copy)'],
+  ['backend/calculations/yield_table.py, isomerization_reference.py', 'Isomerization yield table with the carbon balance; reference values (carbon fractions, gas, conversions, selectivities)'],
   ['backend/services/custom_table_service.py', 'Restricted formula engine of the custom table'],
-  ['backend/reforming/', 'Self-contained reforming package (analysis rules, export, sync)'],
+  ['backend/reforming/', 'Self-contained reforming package: DHA reader and unknown-peak rule, operating data and merging of exports, reactor calculations (reactor_calc.py), sync'],
+  ['frontend/js/reforming_*.js', 'Reforming pages: reactor of every sample, carbon tables, reactor calculations tab, merging of exports on Online Analysis'],
   ['features/data_integrity/', 'Removable plug-in for the Data Integrity page'],
   ['frontend/js/navigation.js', 'Menu bar, Run Number, process tabs and badge, reset'],
   ['tests/', 'Automated tests and test files']], [3900, 5126]));
-c.push(h2('11.1 Conventions'));
+c.push(h2('12.1 Conventions'));
 c.push(bul('Working data lives in the browser tab (session storage). New stored items must be added to the lists used by Save Run Details and Save to Historian.'));
 c.push(bul('Changed JavaScript or CSS files get a new version number in the page (for example ?v=11) so that browsers load the new file.'));
 c.push(bul('Errors are written into the tables as explicit messages and are never replaced by zero.'));
 c.push(bul('New process-specific behaviour is switched on through the process tabs (isReforming, isGeneralMB); Isomerization is the default.'));
 c.push(bul('Every change is recorded in CHANGELOG.md, README.md and the platform reference ILS.md; earlier versions are kept for rollback.'));
+c.push(bul('The ILS Developer Guide (documentation/ILS_Developer_Guide) describes the architecture, every formula with the file that implements it, every reference value that can be changed and step-by-step recipes for changes.'));
 
-// ---------- 10
-c.push(h1('12. Testing and validation'));
-c.push(bul('47 automated tests (pytest) cover the run-plan reader, the molecular weights, the online unit conversion, the internal-standard calculation, the condition assignment, the mass balance and the error cases. Run them with: python -m pytest -q tests.'));
+// ---------- 13
+c.push(h1('13. Testing and validation'));
+c.push(bul('74 automated tests (pytest) cover the run-plan reader, the molecular weights, the online unit conversion, the internal-standard calculation, the condition assignment, the mass balance, the isomerization yield table, the reforming reactor calculations, the merging of exports and the error cases. Run them with: python -m pytest -q tests.'));
+c.push(bul('The isomerization yield table reproduces every sample column of the eight reactor sheets of the reference isomerization workbook; the reforming reactor calculations reproduce the reactor sheets of the reference reforming workbook. Where a workbook contains a mistake, the dashboard uses the consistent formula and the Developer Guide lists the difference.'));
 c.push(bul('The mass and carbon flows reproduce the team\'s reference mass-balance workbook for the same analysis lines; the internal-standard mass fraction and flow of the workbook are reproduced from a bypass line.'));
 c.push(bul('Before a release every page is opened in a browser and the main workflow is run with test files.'));
 
 // ---------- 11
-c.push(h1('13. Updating and maintenance'));
-c.push(h2('13.1 Updating the main version'));
+c.push(h1('14. Updating and maintenance'));
+c.push(h2('14.1 Updating the main version'));
 c.push(num('Close the running dashboard.', 'n3'));
 c.push(num('Copy the dashboard folder to backups/<date>_<topic>/ (rollback = copy it back).', 'n3'));
 c.push(num('Replace the files with the new version, start run_dashboard.bat and check the version in the menu bar.', 'n3'));
-c.push(h2('13.2 Updating the offline copy'));
+c.push(h2('14.2 Updating the offline copy'));
 c.push(p('Offline copies are updated with update packages. Each package contains an update guide, a file checker (shows for every file whether it is original, already updated or changed locally), a patch and a folder with the ready-to-copy files. Copy the contents of the files folder into the dashboard folder, run the checker again, close the old dashboard and start it again.'));
 
 // ---------- 12
-c.push(h1('14. Troubleshooting'));
+c.push(h1('15. Troubleshooting'));
 c.push(table([['Symptom', 'Cause and fix'],
   ['The page still shows the old version after an update', 'The old dashboard is still running, or the files were copied into the wrong folder. Close it, check the version shown by /api/health and in the menu bar, press Ctrl+F5'],
   ['No process tabs on the Run Plan page', 'An older version without process selection is running; check the version in the menu bar'],
@@ -365,10 +399,14 @@ c.push(table([['Symptom', 'Cause and fix'],
   ['Mass Balance shows "no liquid sample"', 'No liquid sample was entered for that condition: enter it on Online Analysis → Liquid'],
   ['Carbon balance missing, mass balance shown', 'The carbon content of the liquid feed or product is missing on the Liquid tab'],
   ['Selectivity and yield empty', 'No reference reactant is chosen, or the reference was not converted'],
-  ['Package installation fails (403)', 'The network blocks downloads: install from a wheels folder prepared on another computer']], [3400, 5626]));
+  ['Package installation fails (403)', 'The network blocks downloads: install from a wheels folder prepared on another computer'],
+  ['Reforming: samples show "Waiting for operating data"', 'The loaded exports end before these samples: put the newer export in the folder and press Import (or Sync now)'],
+  ['Reforming: "No operating data for this period"', 'No export in the folder covers that time: add the export of that period'],
+  ['Reforming: condition number does not change', 'The new test condition is not in the run plan DOE yet: add it (start, temperature, flows) and reload the run plan'],
+  ['Yield table: yields present, flows show an error', 'The sample has no gas analysis of its reactor within one hour, or the feed density / catalyst volume is missing in the run plan']], [3400, 5626]));
 
 // ---------- 13
-c.push(h1('15. Version history (summary)'));
+c.push(h1('16. Version history (summary)'));
 c.push(table([['Version', 'Period', 'Main content'],
   ['1.x – 3.x', 'September 2026', 'Offline analysis tables, component filters, octane table, reactor map'],
   ['4.x', 'September 2026', 'Base and yield tables, custom formula table'],
@@ -379,7 +417,11 @@ c.push(table([['Version', 'Period', 'Main content'],
   ['6.9', 'November 2026', 'Process tabs Isomerization / Reforming / General_MB; internal standard measured from the bypass'],
   ['6.9.1 – 6.9.4', 'November 2026', 'Molecular weights in the run plan; blank-run import and pump check; condition column'],
   ['6.9.5 – 6.9.10', 'November 2026', 'Liquid tab; Mass Balance page for any chemistry (reactor and component tables); mass balance plots'],
-  ['6.9.11', 'November 2026', 'Step-by-step Guide on every page; picture guide']], [1500, 2000, 5526]));
+  ['6.9.11', 'November 2026', 'Step-by-step Guide on every page; picture guide'],
+  ['6.10', 'November 2026', 'Floating guide with Next, OneDrive sync for every process, Export Complete workbook, additional graphs; Reforming with any number of reactors'],
+  ['6.11', 'November 2026', 'Reforming reactor calculations as the reference workbook; full-run fixes, data checks'],
+  ['6.12', 'November 2026', 'Reforming: several operating exports merged automatically; details shown on request'],
+  ['6.13', 'December 2026', 'Isomerization yield table with the carbon balance of the reference workbook (conversions, selectivities, flows); Developer Guide']], [1500, 2000, 5526]));
 c.push(h1('Glossary'));
 c.push(table([['Term', 'Meaning'],
   ['Bypass line', 'Gas analysis of the feed gas taken around the reactors (reactor 0)'],
@@ -388,6 +430,8 @@ c.push(table([['Term', 'Meaning'],
   ['DHA', 'Detailed Hydrocarbon Analysis (offline gas chromatography of liquid samples)'],
   ['DOE', 'Design of Experiments: the planned test conditions'],
   ['GC', 'Gas chromatography'],
+  ['H2 generation / consumption', 'Hydrogen formed (reforming) or used (isomerization) per weight of naphtha feed, in wt%'],
+  ['C5+', 'Part of the product with five or more carbon atoms, on feed'],
   ['HTE', 'High-Throughput Experimentation'],
   ['Internal standard (IS)', 'Non-reacting gas in the feed used as reference for flows'],
   ['Pre-run', 'Steps before the first test condition, e.g. drying, reduction, feed cut-in'],
@@ -409,7 +453,7 @@ const doc = new Document({
     { reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] },
     ...['num', 'n1', 'n2', 'n3'].map(ref => ({ reference: ref, levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 300 } } } }] }))] },
   sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1440, bottom: 1300, left: 1440, right: 1440 } } },
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · User and Technical Documentation · v6.9.11', size: 16, color: GREY })] })] }) },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · User and Technical Documentation · v6.13.0', size: 16, color: GREY })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 18, color: GREY })] })] }) },
     children: c }]
 });

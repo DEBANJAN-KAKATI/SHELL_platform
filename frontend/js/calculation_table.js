@@ -91,8 +91,11 @@ function reconstructBaseRows(rawRows, carbon, mw) {
 
                 h2Out = (n2Slph / n2Ratio) * h2Ratio * 0.0416 * 2;
                 naphthaOut = (n2Slph / n2Ratio) * naphthaRatio * 0.0416 * mw;
-                carbonOut = (naphthaOut * carbon) / 100;
-                naphthaIn = (carbon !== 0) ? (carbonOut / (carbon / 100)) : naphthaOut;
+                // 6.13.0: Carbon_out / Naphtha_in need the carbon of the line's own DHA sample (the workbook's carbon
+                // balance); the Yield calculation fills them (with Naphtha_out at the DHA molecular weight) for every
+                // line that has a DHA sample. Feed carbon on both sides only gave Naphtha_in = Naphtha_out.
+                carbonOut = null;
+                naphthaIn = null;
             }
 
             if (estdH2 !== 0) {
@@ -605,7 +608,9 @@ function renderYieldTable() {
 }
 
 let yieldRefreshTimer = null;
+let applyingBaseUpdates = false;
 function scheduleYieldRefresh() {
+    if (applyingBaseUpdates) return;
     clearTimeout(yieldRefreshTimer);
     yieldRefreshTimer = setTimeout(refreshYieldTable, 80);
 }
@@ -666,6 +671,31 @@ function ensureYieldTotalColumn(rows, columns) {
     return { rows: updatedRows, columns: updatedColumns };
 }
 
+// 6.13.0: the Run Plan parts the Yield calculation needs (feed carbon / MW / density / composition, catalyst volume)
+function yieldRunPlan() {
+    const state = readStoredCalculationState('runPlanDashboardState', ['feedRows', 'feedTables', 'planData']) || {};
+    return { feedRows: state.feedRows || [], feedTables: state.feedTables || {}, planData: state.planData || {} };
+}
+
+// Naphtha balance of the lines that have a DHA sample (Yield calculation → Base table): Naphtha_out at the sample's
+// molecular weight, Carbon_out with the sample's carbon, Naphtha_in = the feed of the workbook's carbon balance.
+function applyBaseUpdates(updates) {
+    if (!Array.isArray(updates) || !updates.length || !calcState.allRows.length) return;
+    const key = (dt, reactor) => `${String(dt ?? '').trim()}|${String(reactor ?? '').trim().replace(/^R/i, '')}`;
+    const byKey = new Map(updates.map(u => [key(u.DateTime, u.Reactor), u]));
+    let changed = false;
+    calcState.allRows = calcState.allRows.map(row => {
+        const u = byKey.get(key(row.DateTime ?? row['Date/Time'], row.Reactor ?? row.Sampled_reactor));
+        if (!u) return row;
+        changed = true;
+        return { ...row, Naphtha_out: u.Naphtha_out, Carbon_out: u.Carbon_out, Naphtha_in: u.Naphtha_in, 'Naphtha/H2': u['Naphtha/H2'] ?? row['Naphtha/H2'] };
+    });
+    if (!changed) return;
+    try { sessionStorage.setItem('ils_base_table_state', JSON.stringify({ rows: calcState.allRows, columns: calcState.columns })); } catch (e) {}
+    applyingBaseUpdates = true;
+    try { renderBaseTable(); } finally { applyingBaseUpdates = false; }
+}
+
 async function refreshYieldTable() {
     if (window.ILSProcess?.isReforming()) return; // reforming wof% is a later update
     const componentRows = getComponentListRows();
@@ -689,11 +719,14 @@ async function refreshYieldTable() {
             body: JSON.stringify({
                 carbon_rows: componentRows,
                 carbon_columns: getComponentListColumns(componentRows),
-                base_rows: calcState.allRows
+                base_rows: calcState.allRows,
+                run_plan: yieldRunPlan(),
+                properties_rows: [...getTable3RowsByDateTime().values()]
             })
         });
         if (!response.ok) throw new Error('Yield calculation failed');
         const data = await response.json();
+        applyBaseUpdates(data.base_updates);
         let cols = Array.isArray(data.columns) ? [...data.columns] : [];
         if (cols.length && !cols.includes('Reactor')) {
             const tosIdx = cols.indexOf('TOS(h)');
