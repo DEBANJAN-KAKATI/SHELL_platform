@@ -55,8 +55,8 @@ function step(id, whatToDo) {
 c.push(new Paragraph({ spacing: { before: 2400, after: 200 }, children: [new TextRun({ text: 'ILS DASHBOARD', bold: true, size: 56, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'Step-by-step picture guide', size: 36, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 600 }, children: [new TextRun({ text: 'For first-time users: what every button does, process by process', size: 24, color: GREY })] }));
-c.push(p([b('Version: '), new TextRun('6.9.11 (November 2026)')]));
-c.push(p([b('Companion to: '), new TextRun('ILS Dashboard – User and Technical Documentation (formulas in its Section 10)')]));
+c.push(p([b('Version: '), new TextRun('6.13.0 (December 2026)')]));
+c.push(p([b('Companion to: '), new TextRun('ILS Dashboard – User and Technical Documentation (formulas in its Section 11) and the ILS Developer Guide')]));
 c.push(new Paragraph({ spacing: { after: 200 }, children: [] }));
 c.push(note('Confidentiality: all data in the screenshots (run numbers, file names, values, component names, plots) is blurred on purpose. The pictures show where the controls are and what they do, not results.'));
 
@@ -64,15 +64,16 @@ c.push(note('Confidentiality: all data in the screenshots (run numbers, file nam
 c.push(h1('How to use this guide'));
 c.push(p('Each step shows one page of the dashboard. Orange numbered markers point at the controls; the numbered list under the picture says what each one does. Work through the steps of your process in order.'));
 c.push(bul([b('Isomerization'), new TextRun(' – offline DHA reports, base and yield tables, plots (Part B).')]));
-c.push(bul([b('Reforming'), new TextRun(' – reforming DHA reports and the reforming carbon table (Part C).')]));
+c.push(bul([b('Reforming'), new TextRun(' – reforming DHA reports, operating exports of several reactors and the reactor calculations (Part C).')]));
 c.push(bul([b('General_MB'), new TextRun(' – mass balance runs: gas flows, blank run, liquid samples, mass balance tables and plots (Part D).')]));
-c.push(note([new TextRun({ text: 'In the dashboard itself: ', bold: true, size: 20 }), new TextRun({ text: 'every page has a "? Guide" button in the header. It highlights the same controls one by one with the same texts (Next / Back, Esc to close). On the first visit of a page a small box offers the guide; "Don\'t show again" switches the offer off.', size: 20 })], 'EEF3F8'));
+c.push(note([new TextRun({ text: 'In the dashboard itself: ', bold: true, size: 20 }), new TextRun({ text: 'the round "?" button at the bottom right of every page starts the guide. It highlights the same controls one by one with the same texts (Next / Back, Esc to close). The "Next" button beside it opens the next page of the workflow. On the first visit of a page a small box offers the guide; "Don\'t show again" switches the offer off.', size: 20 })], 'EEF3F8'));
 c.push(p(''));
 c.push(h2('Good to know before you start'));
 c.push(bul('Use one browser tab for a run: the data you load stays in that tab while you move between pages.'));
 c.push(bul('Start every run on the Run Plan page: type the Run Number, then choose the process tab. Other pages show the Run Number and process read-only.'));
 c.push(bul('Save Run Details stores the tab so you can continue later from the Runs page; Save to Historian stores the run for comparison in History.'));
 c.push(bul('Red ERROR texts in tables say exactly what is missing (for example a Run Plan date or a liquid sample); values are never replaced by zero.'));
+c.push(bul('The OneDrive sync bar (Run Plan, Offline, Online) loads the newest files of the shared folder of the run with "Sync now"; Export Complete downloads every table of the run as one Excel workbook.'));
 
 // ---------- Part A
 c.push(h1('Part A · Getting started'));
@@ -84,7 +85,7 @@ step('iso_runplan', 'Type the Run Number, keep Isomerization, choose the Run Pla
 step('iso_doe', 'Check that every condition has a start and an end (or a duration): all later pages use these windows.');
 step('iso_offline', 'Choose the folder of DHA reports and click Process files. Use the tabs to see the three tables; optionally load the Reactor Map.');
 step('iso_online', 'Choose the online export and click Import file. Check the Condition column and the record count.');
-step('iso_calc', 'Open the Base table and the Yield table. Press Sync after importing new online data.');
+step('iso_calc', 'Open the Base table and the Yield table (wof% with the carbon balance of the reference workbook, gas, C5+, H2 consumption, conversions and selectivities). Press Sync after importing new online data.');
 step('iso_custom', 'Optional: add your own columns with formulas.');
 step('iso_integrity', 'Optional: choose the data and click Analyze to see statistics and potential outliers.');
 step('iso_plots', 'Choose X and Y, filter reactors and conditions, then Export PNG or Add to Dashboard.');
@@ -95,8 +96,9 @@ step('iso_history', 'After Save to Historian: open a run or compare two runs.');
 c.push(h1('Part C · Reforming'));
 c.push(p('Reforming uses the same pages as Isomerization. The differences are shown here; Plots, Summary Dashboard, Data Integrity and History work as in Part B.'));
 step('ref_runplan', 'Type the Run Number, click the Reforming tab, then load the Run Plan (Feed SL ID and Feed Cut-In identify the feed sample and the start of time on stream).');
-step('ref_offline', 'Choose the reforming DHA folder and click Process files. Table-2 explains how every unknown peak got its carbon number.');
-step('ref_calc', 'Open the Reforming CARBON_TABULAR tab; Export CSV or Export Complete (with the operating data).');
+step('ref_offline', 'Choose the reforming DHA folder and click Process files. Table-2 explains how every unknown peak got its carbon number; the Active Reactor comes from the gas analysis of each sample.');
+step('ref_online', 'Choose the folder with all operating exports (Folder button, or the OneDrive sync) and click Import: they are merged into one table. Show details lists the files and the periods without an export.');
+step('ref_calc', 'Open Reactor calculations: choose the reactor, read the sheet; Show details lists the feed constants and the data checks. The Component Summary feeds the plots.');
 
 // ---------- Part D General_MB
 c.push(h1('Part D · General_MB (mass balance)'));
@@ -107,7 +109,7 @@ step('mb_zmb', 'Optional but recommended: import the blank-run export and enter 
 step('mb_liquid', 'On the Liquid tab: carbon wt% of the liquid feed once; then per sample the collection window, TLP mass and carbon wt% per reactor. Wait until the checklist shows all reactors ready.');
 step('mb_massbalance', 'Open Calculation → Mass Balance. Read the balances in the reactor table; in the component table choose components, reference reactant, values and basis.');
 step('mb_components', 'Open the Components list to pick what to show; carbon-number lumps and the liquid can be chosen like any component.');
-step('mb_plots', 'On Plots choose Data, Chart, Component and Value in the extra row; the rest of the page works as usual.');
+step('mb_plots', 'On Plots click + Additional graphs and choose a mass balance graph; then choose Component, Value, Basis and Reference in the extra row. Closed, the page shows the standard X–Y plot of the calculation tables.');
 step('mb_plots_bars', 'Choose the Carbon in → out chart (or Selectivity / yield by component) and add it to the Summary Dashboard.');
 
 const doc = new Document({
@@ -118,7 +120,7 @@ const doc = new Document({
       { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: 'Arial', size: 25, bold: true, color: NAVY }, paragraph: { spacing: { before: 320, after: 100 }, keepNext: true, outlineLevel: 1 } }] },
   numbering: { config: [{ reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] }] },
   sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1300, bottom: 1200, left: 1440, right: 1440 } } },
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · Step-by-step picture guide · v6.9.11', size: 16, color: GREY })] })] }) },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · Step-by-step picture guide · v6.13.0', size: 16, color: GREY })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 18, color: GREY })] })] }) },
     children: c }]
 });

@@ -1,17 +1,20 @@
 // Picture guide: walk through each process, mark the guide steps with numbers, blur all data, save PNG + steps JSON.
 const { chromium } = require('playwright');
 const fs = require('fs');
-const OUT = process.argv[2]; const R = '/home/user/SHELL_platform'; const B = 'http://localhost:5078';
+// Usage: node capture_picture_guide.js OUT [RunPlan_Reforming.xlsx] [reforming DHA folder] [folder of reforming operating exports]
+const OUT = process.argv[2]; const R = process.env.ILS_ROOT || require('path').resolve(__dirname, '../..');
+const B = process.env.ILS_URL || 'http://localhost:5078';
 const RP_ISO = R + '/tests/fixtures/run_plan/RunPlan_Isomerisation_Rheinland.xlsx';
 const RP_MB = R + '/tests/fixtures/run_plan/RunPlan_MassBalance_R08_filled.xlsx';
-const RP_REF = process.argv[3];
+const RP_REF = process.argv[3]; const DHA_REF = process.argv[4]; const EXPORTS_REF = process.argv[5];
 const EXPORT_MB = R + '/tests/fixtures/online/Result_R08-Ci-S4-27-Oct-24_1_3.txt';
 const EXPORT_ISO = R + '/tests/fixtures/online/R3-C2-S1_9-06-23.txt';
 const BLUR = `tbody td, .kpi b, #runNumberDisplay, #runNumberInput, #processDisplay + x, #runPlanFile, #onlineFile, #zmbFile, #folder, #reactorFolder,
   #onlineSummary, #zmbSummary, .online-table thead th span, .mb-grp, .liq-feed-pill, .online-mb-card dl, .online-mb-cond-head, .online-mb-cond-window,
   canvas, #runMetadata, #liqFeedCarbon, #liqCutInNote, #liqAllCarbon, #onlineUnitsSummary, #onlineDateBadge, #zmbDateBadge, .mb-filter-menu label, .filter-menu label, #onlineFlowNote, #onlineUnitsBasis, #runPlanKpis b, #doeImportStatus, #plotMbComp, #plotMbRef, #plotYSelect, #plotXSelect, #kpiPlotX, #kpiPlotY, #plotChartTitle, #plotEyebrow, #plotLegend, #conditionLegend,
   #liqSampleTabs, #liqSampleName, #liqAllStart, #liqAllEnd, #zmbApplyStart, #zmbApplyEnd, .liq-check-miss, #mbCompSummary, #mbReactorSummary, #feedSummary, #doeSummary,
-  #prerunTotals, #planObjectiveBanner p, .zmb-verified tbody, #calcFeedStrip .calc-feed-value, #savedRunSelect, .plot-dashboard-card img, #boardGrid img
+  #prerunTotals, #planObjectiveBanner p, .zmb-verified tbody, #calcFeedStrip .calc-feed-value, #savedRunSelect, .plot-dashboard-card img, #boardGrid img,
+  .rf-sync-text, #rfMergeReport div, #rfMergeReport li, #rfMergeReport td, #reformingReactorInfo, #reformingReactorChecks, #reformingReactorTitle, #reformingReactorSelect, thead th small, #status, .kpi strong, .card .value
   { filter: blur(5px) !important; }`;
 const results = [];
 (async () => {
@@ -93,10 +96,19 @@ const results = [];
     await shot('ref_runplan', 'ref', 'Run Plan (Reforming)', 'Click the Reforming tab after the Run Number, then load the Run Plan.', { fromTop: true, maxH: 1100,
       only: ['#runNumberInput', '.process-tabs', '#runPlanFile', '#runPlanProcess', '#runPlanKpis', '#tabFeed', '#tabPlan', '#tabDoe', '#tabPrerun'] });
     await page.goto(B + '/frontend/index.html'); await wait(1200);
-    await shot('ref_offline', 'ref', 'Analysis → Offline (Reforming)', 'Process the reforming DHA reports: Table-1 splits the unknown peaks by carbon number, Table-2 lists every unknown peak with the reason.', { fromTop: true, maxH: 1100 });
-    await page.goto(B + '/frontend/calculation_table.html'); await wait(1500);
-    await shot('ref_calc', 'ref', 'Calculation (Reforming)', 'The Reforming CARBON_TABULAR tab replaces the yield table; Export Complete joins the operating data.', { fromTop: true, maxH: 1100,
-      only: ['#tabBaseTable', '#tabReformingCarbon', '#calcReactorFilter', '#calcExportCsv', '#calcFrom', '#calcSyncBtn'] });
+    if (DHA_REF) { await page.fill('#folder', DHA_REF); await page.click('#process'); await page.waitForFunction(() => /Ready|Failed/.test(document.querySelector('#status')?.textContent || ''), null, { timeout: 120000 }); }
+    await shot('ref_offline', 'ref', 'Analysis → Offline (Reforming)', 'Process the reforming DHA reports: Table-1 splits the unknown peaks by carbon number, the Active Reactor comes from the gas analysis of each sample.', { fromTop: true, maxH: 1100 });
+    await page.goto(B + '/frontend/online_analysis.html'); await wait(1200);
+    if (EXPORTS_REF) { await page.fill('#onlineFile', EXPORTS_REF); await page.click('#onlineProcess'); await page.waitForFunction(() => /ready|failed/i.test(document.querySelector('#onlineStatus')?.textContent || ''), null, { timeout: 120000 }); }
+    await page.click('.rf-merge-toggle').catch(() => {}); await wait(400);
+    await shot('ref_online', 'ref', 'Analysis → Online (Reforming)', 'Give the folder with all operating exports of the run: Import merges them into one table. Show details lists the files used and any period no export covers.', { fromTop: true, maxH: 1200,
+      only: ['#onlineFile', '#onlineBrowse', '#onlineProcess', '#onlineSummary'], extra: [['#rfOperatingFolder', 'Folder', 'Choose the folder that holds the operating exports (.txt).'], ['.rf-merge-toggle', 'Show details', 'Files used, duplicates left out and periods without an export.']] });
+    await page.goto(B + '/frontend/calculation_table.html'); await wait(2500);
+    await page.click('#tabReformingReactors').catch(() => {}); await wait(1500);
+    await shot('ref_calc', 'ref', 'Calculation → Reactor calculations (Reforming)', 'The reactor sheet of the reference workbook for every reactor: performance, components in wt% and on feed, H2 generation, gas and C5+ yields.', { fromTop: true, maxH: 1200,
+      only: ['#tabBaseTable'], extra: [['#tabReformingCarbon', 'Carbon tabular', 'DHA composition per sample with reactor, condition and time on stream.'], ['#tabReformingSummary', 'Component Summary', 'Families, H2 generation, gas and C5+ yields per sample; the plots use these columns.'],
+        ['#tabReformingReactors', 'Reactor calculations', 'One column per gas analysis of the reactor, as in the workbook.'], ['#reformingReactorSelect', 'Reactor', 'Choose the reactor sheet.'], ['#reformingYieldStart', 'Yields from', 'Hours after the feed cut-in from which yields are given (12 h as in the workbook).'],
+        ['#reformingReactorDetails', 'Show details', 'Feed constants, GC calibration and the data checks of the operating data.'], ['#reformingReactorExportCsv', 'Export CSV', 'The sheet of this reactor as a CSV file.']] });
   }
 
   // ---------------- General_MB
@@ -125,9 +137,11 @@ const results = [];
   await shot('mb_components', 'mb', 'Component table: choosing components', 'The component list groups the reference, feed components, formed components, the liquid and carbon-number lumps.', { only: ['#mbCompFilter', '#mbRefFilter', '#mbMetricFilter', '#mbCompBasis'], maxH: 900 });
   await page.mouse.click(5, 600);
   await page.goto(B + '/frontend/plots.html'); await wait(3500);
+  await page.click('#plotExtraToggle').catch(() => {}); await wait(800);
+  await page.selectOption('#plotExtraGraph', 'mb_injection').catch(() => {}); await wait(2000);
   await shot('mb_plots', 'mb', 'Plots (General_MB)', 'The extra row plots any component and value per GC analysis or per sample, or the carbon and selectivity bar charts.', { fromTop: true, maxH: 1700 });
-  await page.selectOption('#plotMbChart', 'carbon'); await wait(1500);
-  await shot('mb_plots_bars', 'mb', 'Plots: carbon in → out', 'Bar chart per sample and reactor: carbon fed (left bar) and recovered (right bar).', { only: ['#plotMbControls', '#plotMbChart', '#plotAddDashboard', '#plotExportBtn'], extra: [['#canvasWrapper', 'Chart', 'Equal bars mean a closed carbon balance.']], maxH: 1500 });
+  await page.selectOption('#plotExtraGraph', 'mb_carbon'); await wait(2000);
+  await shot('mb_plots_bars', 'mb', 'Plots: carbon in → out', 'Bar chart per sample and reactor: carbon fed (left bar) and recovered (right bar).', { only: ['#plotExtraToggle', '#plotExtraGraph', '#plotAddDashboard', '#plotExportBtn'], extra: [['#canvasWrapper', 'Chart', 'Equal bars mean a closed carbon balance.']], maxH: 1500 });
   fs.writeFileSync(`${OUT}/steps.json`, JSON.stringify(results, null, 1));
   await browser.close();
 })();

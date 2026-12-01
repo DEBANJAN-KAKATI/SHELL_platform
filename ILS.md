@@ -1,7 +1,7 @@
 # ILS — platform reference
 
 "ILS" is the name for this application: the **ILS Dashboard** (README title "DHA Data Dashboard"), version
-in `VERSION` (6.12.1). It is a local Flask web app for a pilot-plant test rig: it loads gas-chromatography DHA
+in `VERSION` (6.13.0). It is a local Flask web app for a pilot-plant test rig: it loads gas-chromatography DHA
 (Detailed Hydrocarbon Analysis) results, online process/historian data and the Run Plan workbook, joins them by
 timestamp and reactor, calculates yields, and offers plots, a printable summary dashboard and saved runs.
 **Three processes (v6.9), chosen with the process tabs on the Run Plan page:** **Isomerization** (default),
@@ -33,7 +33,7 @@ General_MB.
   Run Plan file (paths point at `C:\Users\...\ILS_App\Data\...`).
 - Env vars: `DASHBOARD_USER` + `DASHBOARD_PASS` (both set → login required, for sharing over a tunnel;
   `stop_sharing.bat`), `DASHBOARD_SECRET_KEY`, `DASHBOARD_DATA_INTEGRITY=0` hides Data Integrity.
-- Tests: `python -m pytest -q tests` (71 tests: Run Plan reader / molecular weights, online units vs the MassBal workbook, R08
+- Tests: `python -m pytest -q tests` (74 tests: isomerization yields vs all 66 Reactor-sheet columns, Run Plan reader / molecular weights, online units vs the MassBal workbook, R08
   conditions, mass balance, synced folder + Export Complete workbook, Reforming reactor per GC line, Reforming reactor sheet). Data files (`*.xls/xlsx/csv`, `DHA/`, `RunData/*`,
   `Historian/*.sqlite`, `backups/`) are git-ignored.
 - Native file/folder pickers: `backend/services/dialog_service.py` (tkinter via `picker.py`, PowerShell fallback).
@@ -47,7 +47,8 @@ General_MB.
 - `backend/calculations/` — `constants.py` (components Paraffin, I-Paraffins, Aromatics, Naphthenes, Olefins,
   Unknown × C1–C15); `component_category.py` (COMPONENT_LIST → 15 reported components + carbon-range lumps
   "C3 & Below", "C3-C4" … "C8+" decided by elution position between n-paraffins, not RI);
-  `yield_table.py` (Yield wof%).
+  `yield_table.py` (Yield wof%, carbon balance, 6.13.0); `isomerization_reference.py` (6.13.0: MOLAR_VOLUME,
+  CARBON_FRACTION, GAS_COMPONENTS, CONVERSIONS, SELECTIVITIES, SAMPLE_COLUMNS, `feed_from_run_plan`).
 - `backend/services/` — `dashboard_service.py` (process DHA folder, cumulative TOS), `online_analysis_service.py`
   (online `.txt` → `ONLINE_COLUMNS`, reactor mapping by `Sampled_reactor`), `online_units.py` (GC mol% → g/h, Nl/h, g C/h), `reactor_map_service.py`
   (valve-opening R1–R8 states), `run_plan_service.py` (+ root `RunPlan.py`), `calculation_table_service.py`
@@ -74,7 +75,9 @@ General_MB.
   `images` [{title, data_url}], `subheader` = second header row). Reforming: last tab **Final Raw_Data** (6.10.3) = the
   rows of Export Complete CSV, built by `ILSReformingReactors.completeTable` (also used by the CSV).
 - `scripts/` — `ValveOpening.py`, `build_static_snapshot.py`, `run_plan_examples/` (template builders, `add_molecular_weights.py`).
-- `documentation/` — `ILS_Dashboard_Documentation.docx` (user + technical documentation with a formula reference of every
+- `documentation/` — `ILS_Developer_Guide.md/.docx/.pdf` (6.13.0: architecture, every formula with its workbook cell,
+  every changeable value, recipes; `scripts/docs/make_developer_guide.py`, diagrams `scripts/docs/diagrams/` →
+  `documentation/img/`), `ILS_Dashboard_Documentation.docx` (user + technical documentation with a formula reference of every
   calculation as equations, Section 10; no confidential data, v6.9.10; built by a docx-js script),
   `ILS_Dashboard_Picture_Guide.docx` (screenshots with numbered markers per process, data blurred, v6.9.11),
   `MassBal_Workbook_Reference.md` (the MassBal Ver2.2 workbook cell by cell), older v3.4 technical notes. Build scripts in
@@ -159,11 +162,16 @@ Static JS/CSS use `?v=N` cache-busters — bump them when changing a file.
   `ESTD_N2`, `Sampled_reactor`.
 - Base table (`reconstruct_base_table`): `TOS[h]` from first timestamp; `Naphtha_online = 100 − (ESTD_H2+ESTD_N2)`;
   `H2_out = N2/(ESTD_N2/100)·(ESTD_H2/100)·0.0416·2`; `Naphtha_out = N2/(ESTD_N2/100)·(Naphtha_online/100)·0.0416·MW`;
-  `Carbon_out = Naphtha_out·Carbon/100`; `Naphtha_in = Carbon_out/(Carbon/100)`;
-  `Naphtha/H2 = Naphtha_online·MW/(ESTD_H2·2)`. Carbon and MW come from Run Plan feed properties.
-- Yield (wof%): each COMPONENT_LIST row is matched to the nearest Base row within ±60 min (same reactor preferred,
-  ties → earlier), value × `Naphtha_out/Naphtha_in`; `Gas` = C3&Below + i/n-butane etc., `C5+` = (C3…n-Octane
-  range) − Gas, `H2_Consumption` = range − 100. Missing match / bad Naphtha → explicit `ERROR: ...` cells, never 0.
+  `Naphtha/H2 = Naphtha_online·MW/(ESTD_H2·2)`. Carbon and MW come from Run Plan feed properties. Carbon_out / Naphtha_in /
+  Naphtha/H2 are filled from the yield calculation (`base_updates`, 6.13.0; before 6.13.0 Naphtha_in was Naphtha_out).
+- Yield (wof%, 6.13.0 = the isomerization workbook's Reactor sheets): each COMPONENT_LIST row is matched to the nearest
+  Base row within ±60 min (same reactor preferred, ties → earlier) for the balance columns only. C_naphtha = Σ
+  `CARBON_FRACTION`·wt%; ratio = feed Carbon / C_naphtha; wof = wt·ratio; `Gas` = Σ `GAS_COMPONENTS`; `C5+` = Total − Gas;
+  `H2_Consumption` = Total − 100; conversion = 100(feed−wof)/feed; selectivity = 100·wof_i/(feed−wof_nCx);
+  Naphtha_out with the sample's DHA MW; Naphtha_in = Naphtha_out/ratio; H2_in = H2_out + Naphtha_in·H2cons/100;
+  LHSV = Naphtha_in/density/Plan "Catalyst volume"; H2/Naphtha mol = (H2_in/2)/(Naphtha_in/feed MW). Request carries
+  `run_plan` and `properties_rows` (Table-3 MW). Missing inputs → explicit `ERROR: ...` cells, never 0. Workbook mistakes
+  not copied: Developer Guide §9. Every formula and changeable value: `documentation/ILS_Developer_Guide.md`.
 - Plots: condition filter uses Run Plan DOE Start/End dates; colours = reactors, marker shapes = DOE conditions;
   optional centred 3/5/7-point moving average; paper-size PNG at 300 DPI. Summary Dashboard: 12 plot slots
   (3×4) + one table snapshot, A4 print/PDF.

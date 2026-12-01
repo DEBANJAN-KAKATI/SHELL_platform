@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#fff;color:#0e2841}
+.wrap{width:1180px;padding:24px}
+h2{margin:0 0 14px;font-size:22px}
+.layer{border:2px solid #0e2841;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.layer h3{margin:0 0 8px;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:#5a5a5a}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.box{background:#f2f4f7;border:1px solid #c9ced6;border-radius:6px;padding:6px 9px;font-size:13px;line-height:1.35}
+.box b{display:block;font-size:13.5px}
+.iso{border-left:5px solid #2b6cb0}.mb{border-left:5px solid #2f855a}.ref{border-left:5px solid #c05621}.all{border-left:5px solid #0e2841}
+.arrow{text-align:center;font-size:13px;color:#5a5a5a;margin:-4px 0 8px}
+.legend{font-size:12.5px;margin-top:6px}.legend span{display:inline-block;margin-right:16px}
+.k{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:middle}
+</style></head><body><div class="wrap">
+<h2>ILS Dashboard — system architecture</h2>
+<div class="layer"><h3>1 · Browser (frontend/, vanilla JS, no build step) — state in sessionStorage of one tab</h3><div class="row">
+<div class="box all"><b>navigation.js</b>nav, Run Number, process badge (window.ILSProcess), guide.js, data_sync.js, export_complete.js</div>
+<div class="box all"><b>run_plan.html / run_plan.js</b>Feed · Plan · DOE · Pre-run</div>
+<div class="box all"><b>index.html / dashboard.js</b>Offline DHA Table-1/2/3</div>
+<div class="box all"><b>online_analysis.js</b>GC + operating export table</div>
+<div class="box all"><b>calculation_table.js</b>Base · Yield tables</div>
+<div class="box all"><b>custom_table.js · plots.js · plot_dashboard · history · run_data</b></div>
+<div class="box mb"><b>General_MB</b>online_liquid.js · zmb.js · mass_balance.js · mb_core.js</div>
+<div class="box ref"><b>Reforming</b>reforming_reactors.js · reforming_offline.js · reforming_carbon_table.js · reforming_reactor_tab.js · reforming_online_merge.js</div>
+</div></div>
+<div class="arrow">▲ JSON over HTTP (fetch)  ▼</div>
+<div class="layer"><h3>2 · Flask API (app.py → blueprints)</h3><div class="row">
+<div class="box all"><b>backend/routes/api.py  /api/*</b>run plan, DHA, online, units, mass balance, base, yield, custom table, export, sync</div>
+<div class="box all"><b>historian_api.py  /api/historian/*</b></div>
+<div class="box all"><b>run_data_api.py  /api/run-data/*</b></div>
+<div class="box ref"><b>backend/reforming/routes.py  /api/reforming/*</b>process, operating data/table, reactor-calc, merge-operating, sync</div>
+<div class="box all"><b>features/data_integrity  /api/data-integrity/*</b>removable plug-in</div>
+</div></div>
+<div class="arrow">▼ calls</div>
+<div class="layer"><h3>3 · Readers, services and calculations (pure Python, tested)</h3><div class="row">
+<div class="box all"><b>Run Plan</b>run_plan_service.py · run_plan_template.py · RunPlan.py</div>
+<div class="box iso"><b>Isomerization DHA</b>loaders/xls_loader.py · calculations/component_category.py · dashboard_service.py</div>
+<div class="box iso"><b>Isomerization calculations</b>calculation_table_service.py (Base) · calculations/yield_table.py · <u>isomerization_reference.py</u></div>
+<div class="box mb"><b>General_MB</b>online_analysis_service.py · <u>online_units.py</u> · <u>mass_balance.py</u></div>
+<div class="box ref"><b>Reforming</b>dha_loader.py · unknowns.py · service.py · operating.py · operating_merge.py · <u>reactor_calc.py</u></div>
+<div class="box all"><b>Shared</b>custom_table_service.py · excel_export_service.py · historian.py · run_data.py · sync_source.py · dialog_service.py</div>
+</div></div>
+<div class="arrow">▼ reads / writes</div>
+<div class="layer"><h3>4 · Files (local disk, OneDrive-synced folders)</h3><div class="row">
+<div class="box all"><b>RunPlan*.xlsx</b>universal template</div>
+<div class="box all"><b>DHA *.XLS</b>Hydrocarbon Expert reports</div>
+<div class="box all"><b>GC / operating export *.txt</b>tab-delimited, Windows-1252</div>
+<div class="box all"><b>RunData/*.json.gz</b>saved runs</div>
+<div class="box all"><b>Historian/Run_n.sqlite</b>run history</div>
+<div class="box all"><b>config/*.json</b>settings, sync folders</div>
+<div class="box ref"><b>data/operating_merged/</b>merged exports</div>
+</div></div>
+<div class="legend"><span><i class="k" style="background:#0e2841"></i>all processes</span><span><i class="k" style="background:#2b6cb0"></i>Isomerization (also used by General_MB)</span><span><i class="k" style="background:#2f855a"></i>General_MB only</span><span><i class="k" style="background:#c05621"></i>Reforming only</span><span>underlined = holds formulas / reference values</span></div>
+</div></body></html>

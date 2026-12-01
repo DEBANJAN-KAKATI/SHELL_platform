@@ -1,3 +1,27 @@
+## 6.13.0 (2026-12-01) — Isomerization yields with the carbon balance; developer guide; final documentation
+- **Calculation fix (Isomerization / General_MB yield table):** the Base table set `Naphtha_in = Carbon_out/(Carbon/100)`
+  with `Carbon_out = Naphtha_out·Carbon/100`, i.e. Naphtha_in = Naphtha_out, so wof% = wt% and H2_Consumption = 0 for
+  every sample. The yield table now follows the reactor sheets of the team's isomerization workbook (Reactor1–8):
+  carbon of the naphtha = Σ carbon fraction × wt% (`CARBON_FRACTION`), ratio = feed Carbon / carbon of the naphtha,
+  wof = wt × ratio, Naphtha_in = Naphtha_out · carbon of the naphtha / feed Carbon, H2_in = H2_out + Naphtha_in ·
+  H2_Consumption/100, LHSV = Naphtha_in / feed density / catalyst volume, H2/Naphtha (mol) at the inlet; naphtha out with
+  the sample's DHA molecular weight. New columns: Carbon_naphtha, Naphtha_out/Naphtha_in, n-C6/C7/C8 conversion, ten
+  selectivities, H2_out, Naphtha_out, Naphtha_in, H2_in, LHSV, H2/Naphtha. The Base table takes Carbon_out / Naphtha_in /
+  Naphtha/H2 back from the yield calculation (`base_updates`; blank until a DHA sample is paired). wof% needs no GC line;
+  the balance columns say "ERROR: no GC line within ±1 h", a line with H2 + N2 ≥ 100 vol% says "no naphtha on the GC line".
+  All reference values in `backend/calculations/isomerization_reference.py`.
+- **Checked against the workbook:** every value of all 66 sample columns of Reactor1–8 (`tests/test_isomerization_yield.py`,
+  fixture `tests/fixtures/isomerization/rheinland_reactor_sheets.json`). Workbook mistakes found (the dashboard keeps the
+  consistent formula; listed in the Developer Guide §9): row 84 n-C6 conversion uses the wof% (ratio applied twice);
+  Reactor8 rows 89–91 divide by rows 47–49 instead of n-Hexane; Reactor7 row 79 `=SUM(#REF!,…)`; the first column uses
+  273/293/22.4 instead of 0.0416 and has no yields.
+- **Developer Guide** (`documentation/ILS_Developer_Guide.md` / `.docx` / `.pdf`, built by
+  `scripts/docs/make_developer_guide.py`): architecture and data-flow diagrams, code map, every formula of the three
+  processes with its workbook cell, every changeable value (constants, carbon fractions, windows, tags, template cells) with
+  the file and test to touch, recipes for common changes, workbook differences.
+- User documentation, picture guide (screenshots at 6.13.0, Reforming merge and Reactor calculations, General_MB additional
+  graphs), README and ILS.md updated. 74 tests.
+
 ## 6.12.1 (2026-11-27) — Reforming: details hidden until "Show details"
 - Online Analysis: the merge panel (files, duplicates, gaps) is hidden; "Show details of the merged operating data (n
   files)" opens it, "Hide details" closes it.

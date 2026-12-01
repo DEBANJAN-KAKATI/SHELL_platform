@@ -1,4 +1,4 @@
-# ILS Dashboard (DHA Data Dashboard) v6.12.1
+# ILS Dashboard (DHA Data Dashboard) v6.13.0
 
 Local web dashboard for the ILS multi-reactor test unit. It reads the Run Plan workbook, the offline DHA reports, the
 online GC / process export and the liquid product data, joins them by time and reactor, and calculates base and yield
@@ -108,9 +108,12 @@ balance uses as the liquid feed.
 ## Calculation
 
 ### Calculation table and Custom table
-**Base table**: TOS, H2 / naphtha flows and ratios from the online data and the Run Plan feed properties. **Yield (wof%)**:
-each Table-2 sample is matched to the nearest Base row within ±60 min (same reactor preferred, equal distance → earlier);
-missing matches and invalid naphtha values are explicit errors. **Custom table**: Excel-like formulas on any column
+**Base table**: TOS, H2 / naphtha flows and ratios from the online data and the Run Plan feed properties (Naphtha_in and
+Carbon_out come from the yield calculation). **Yield (wof%)** (6.13.0, as the reactor sheets of the isomerization workbook):
+carbon balance of every DHA sample (carbon of the naphtha from the carbon fraction of each component vs the feed Carbon),
+wof%, Gas, C5+, H2 consumption, n-C6/C7/C8 conversion, isomer selectivities, H2 / naphtha in and out, LHSV and
+H2/Naphtha; the balance columns use the nearest Base row within ±60 min (same reactor preferred, equal distance →
+earlier); missing matches and invalid naphtha values are explicit errors. **Custom table**: Excel-like formulas on any column
 (whitelisted evaluator, cycle detection, cell inspector, CSV / JSON templates). Reforming adds the Reforming
 CARBON_TABULAR(%WGT) tab (Date, Condition, TOS, Reactor, UID, families × C1–C15, properties) with CSV export.
 
@@ -230,6 +233,6 @@ Open http://localhost:5001. `data/` is mounted at `/app/data`; RunData is kept i
 the sources with `DASHBOARD_SOURCE_DIRECTORY`, `DASHBOARD_REACTOR_SOURCE_DIRECTORY` or `DASHBOARD_RUN_PLAN_FILE`.
 
 ## Tests
-`python -m pytest -q tests` (71 tests: Run Plan reader and molecular weights, online units and the internal standard
+`python -m pytest -q tests` (74 tests: isomerization yields vs every column of the workbook's Reactor sheets, Run Plan reader and molecular weights, online units and the internal standard
 against the MassBal workbook, R08 conditions, mass balance, synced folder and Export Complete workbook, Reforming reactor
 per GC line and the Reforming reactor sheet).

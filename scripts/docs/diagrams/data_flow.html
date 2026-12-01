@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:#0e2841;background:#fff}.wrap{width:1180px;padding:24px}
+h2{margin:0 0 12px;font-size:22px}.lane{display:flex;align-items:stretch;gap:6px;margin-bottom:14px}
+.name{width:130px;font-weight:700;font-size:15px;display:flex;align-items:center;border-left:6px solid;padding-left:8px}
+.step{flex:1;background:#f2f4f7;border:1px solid #c9ced6;border-radius:6px;padding:6px 8px;font-size:12.5px;line-height:1.35}
+.step b{display:block;font-size:13px}.ar{display:flex;align-items:center;color:#5a5a5a;font-size:18px}
+</style></head><body><div class="wrap"><h2>Data flow per process (inputs → pairing → formulas → outputs)</h2>
+<div class="lane"><div class="name" style="border-color:#2b6cb0">Isomerization</div>
+<div class="step"><b>Run Plan</b>feed C, MW, density, n-C6/7/8 wt%, catalyst volume, DOE conditions</div><div class="ar">→</div>
+<div class="step"><b>Offline DHA</b>COMPONENT_LIST → 15 components + 7 groups (Table-2), MW (Table-3)</div><div class="ar">→</div>
+<div class="step"><b>Online export</b>ESTD_H2/N2, N2 flow tag, T, P per line → Base table</div><div class="ar">→</div>
+<div class="step"><b>Pairing</b>DHA sample ↔ GC line ±1 h, same reactor first</div><div class="ar">→</div>
+<div class="step"><b>yield_table.py</b>wof = wt·C_feed/C_naphtha, Gas, C5+, H2 cons., conversions, selectivities, naphtha balance</div><div class="ar">→</div>
+<div class="step"><b>Outputs</b>Yield table, Base table balance, Plots, Summary, Export</div></div>
+<div class="lane"><div class="name" style="border-color:#2f855a">General_MB</div>
+<div class="step"><b>Run Plan</b>gas feed composition, MWs (tbl_MW), DOE gas/liquid flows, Feed Cut-In</div><div class="ar">→</div>
+<div class="step"><b>Online export</b>ESTD of every gas, 01i14FI01 / FIC flows, bypass lines (reactor 0)</div><div class="ar">→</div>
+<div class="step"><b>online_units.py</b>IS feed composition per condition, IS flow, g/h · Nl/h · g C/h</div><div class="ar">→</div>
+<div class="step"><b>Liquid + ZMB</b>typed TLP / phases / carbon; pump-check feed flow</div><div class="ar">→</div>
+<div class="step"><b>mass_balance.py + mb_core.js</b>closure, carbon balance, conversion, selectivity, yield</div><div class="ar">→</div>
+<div class="step"><b>Outputs</b>Mass Balance tables, MB plots, Isomerization tables</div></div>
+<div class="lane"><div class="name" style="border-color:#c05621">Reforming</div>
+<div class="step"><b>Run Plan</b>feed C/H (normalised), MW, density, catalyst volume, DOE N2 & H2 flows, cut-in per block</div><div class="ar">→</div>
+<div class="step"><b>Offline DHA</b>CARBON_TABULAR → 6 families × C1-C15, unknowns by carbon # (Table-1)</div><div class="ar">→</div>
+<div class="step"><b>Operating exports</b>folder of .txt → operating_merge.py → one file; reactor per line (GC cycle)</div><div class="ar">→</div>
+<div class="step"><b>Pairing</b>DHA time ↔ GC Date/Time −10…+60 min, closest first, each once</div><div class="ar">→</div>
+<div class="step"><b>reactor_calc.py</b>sheet rows 19-252: H2/N2 vol%, naphtha balance, H2 generation, wof, Gas, C5+</div><div class="ar">→</div>
+<div class="step"><b>Outputs</b>Reactor sheets, Base table, Summary, Plots, Export Complete</div></div>
+</div></body></html>
