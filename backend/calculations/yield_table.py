@@ -6,6 +6,16 @@ from backend.calculations.component_category import (
     GAS_COLUMNS,
     INDUSTRIAL_COLUMNS,
 )
+from backend.calculations.isomerization_reference import (
+    CARBON_FRACTION,
+    CONVERSIONS,
+    GAS_COMPONENTS,
+    MOLAR_VOLUME,
+    SAMPLE_COLUMNS,
+    SELECTIVITIES,
+    feed_component,
+    feed_from_run_plan,
+)
 
 
 DATE_HOUR_TOLERANCE_HOURS = 1
@@ -86,7 +96,7 @@ def _output_columns(carbon_rows, carbon_columns=None):
     base_cols.insert(
         end_idx + 1 if end_idx is not None else len(base_cols), YIELD_TOTAL_COLUMN
     )
-    return base_cols + CALCULATED_COLUMNS
+    return base_cols + CALCULATED_COLUMNS + SAMPLE_COLUMNS
 
 
 def _is_industrial(columns):
@@ -157,8 +167,17 @@ def _find_c3_to_noctane_columns(columns, numeric_columns):
     return [c for c in candidate_cols if c in numeric_columns]
 
 
-def calculate_yield_table(carbon_rows, base_rows, carbon_columns=None):
-    """Scale Table-2 Component List values by Base Table Naphtha ratios."""
+def calculate_yield_table(carbon_rows, base_rows, carbon_columns=None, run_plan=None, properties_rows=None):
+    """Yield table (wof%) of the DHA samples as the isomerization workbook's Reactor sheets (6.13.0, see
+    backend/calculations/isomerization_reference.py): wof_c = wt_c · C_feed / Carbon_naphtha, Gas, C5+, H2 consumption,
+    conversions, selectivities; with the sample's GC line (Base table, ±1 h, same reactor first) also the naphtha
+    balance (H2 / naphtha out, naphtha feed, H2 inlet, LHSV, H2/Naphtha), returned as `base_updates` for that line.
+
+    run_plan: the saved Run Plan payload (feedRows, feedTables, planData); properties_rows: Offline Table-3 rows
+    (Molecular Weight of each sample, matched by UID, else DateTime)."""
+    feed = feed_from_run_plan(run_plan)
+    properties = _properties_index(properties_rows)
+    base_updates = []
     carbon_rows = sorted(
         carbon_rows or [],
         key=lambda row: (
@@ -195,6 +214,7 @@ def calculate_yield_table(carbon_rows, base_rows, carbon_columns=None):
             "Sampled_reactor",
             YIELD_TOTAL_COLUMN,
             *CALCULATED_COLUMNS,
+            *SAMPLE_COLUMNS,
         )
     ]
     gas_cols = _find_gas_columns(numeric_columns)
@@ -256,77 +276,16 @@ def calculate_yield_table(carbon_rows, base_rows, carbon_columns=None):
         else:
             result["Reactor"] = ""
 
-        if not matching:
-            for column in numeric_columns:
-                if carbon_row.get(column, "") not in (None, ""):
-                    result[column] = "ERROR: No matching DateTime"
-            result["_row_error"] = "ERROR: No matching DateTime"
-            for col in (YIELD_TOTAL_COLUMN, *CALCULATED_COLUMNS):
-                result[col] = "ERROR: No matching DateTime"
-            result_rows.append(result)
-            continue
-
-        base_row = matching[0]
-        naphtha_in = base_row.get("Naphtha_in", base_row.get("Naphtha_in [mol%]"))
-        naphtha_out = base_row.get("Naphtha_out", base_row.get("Naphtha_out [mol%]"))
-        if not _is_valid_number(naphtha_in) or float(naphtha_in) == 0:
-            ratio_error = "ERROR: Invalid Naphtha_in [mol%]"
-        elif not _is_valid_number(naphtha_out):
-            ratio_error = "ERROR: Invalid Naphtha_out [mol%]"
-        else:
-            ratio_error = ""
-            ratio = float(naphtha_out) / float(naphtha_in)
-
-        has_any_numeric_input = False
+        base_row = matching[0] if matching else None
+        sample = _sample_values(carbon_row, numeric_columns, feed, properties, base_row, result.get("Reactor", ""))
         for column in numeric_columns:
-            value = carbon_row.get(column, "")
-            if value in (None, ""):
-                result[column] = ""
-            elif ratio_error:
-                result[column] = ratio_error
-            elif _is_valid_number(value):
-                result[column] = float(value) * ratio
-                has_any_numeric_input = True
-            else:
-                result[column] = "ERROR: Invalid source value"
-        result["_row_error"] = ratio_error
-
-        if ratio_error:
-            for col in (YIELD_TOTAL_COLUMN, *CALCULATED_COLUMNS):
-                result[col] = ratio_error
-        elif not has_any_numeric_input:
-            for col in (YIELD_TOTAL_COLUMN, *CALCULATED_COLUMNS):
-                result[col] = ""
-        else:
-            err_val = None
-            gas_sum = 0.0
-            for col in gas_cols:
-                val = result.get(col, "")
-                if isinstance(val, str) and val.startswith("ERROR"):
-                    err_val = val
-                    break
-                if _is_valid_number(val):
-                    gas_sum += float(val)
-
-            range_sum = 0.0
-            if not err_val:
-                for col in range_cols:
-                    val = result.get(col, "")
-                    if isinstance(val, str) and val.startswith("ERROR"):
-                        err_val = val
-                        break
-                    if _is_valid_number(val):
-                        range_sum += float(val)
-
-            if err_val:
-                for col in (YIELD_TOTAL_COLUMN, *CALCULATED_COLUMNS):
-                    result[col] = err_val
-            else:
-                result[YIELD_TOTAL_COLUMN] = range_sum
-                result["Gas"] = gas_sum
-                result["C5+"] = range_sum - gas_sum
-                result["H2_Consumption"] = range_sum - 100.0
-
+            result[column] = sample["wof"].get(column, "")
+        for column in (YIELD_TOTAL_COLUMN, *CALCULATED_COLUMNS, *SAMPLE_COLUMNS):
+            result[column] = sample["values"].get(column, "")
+        result["_row_error"] = sample["error"]
+        if base_row is not None and sample["base"]:
+            base_updates.append({"DateTime": base_row.get("DateTime", base_row.get("Date/Time", "")),
+                                 "Reactor": base_row.get("Reactor", base_row.get("Sampled_reactor", "")), **sample["base"]})
         result_rows.append(result)
 
     # Calculate cumulative TOS(h): starts with zero, then (n+1)dateTime - nth DateTime + nth TOS(h)
@@ -350,4 +309,120 @@ def calculate_yield_table(carbon_rows, base_rows, carbon_columns=None):
             else:
                 row["TOS(h)"] = None
 
-    return {"columns": columns, "rows": result_rows, "record_count": len(result_rows)}
+    return {"columns": columns, "rows": result_rows, "record_count": len(result_rows), "base_updates": base_updates,
+            "feed": {"carbon": feed["carbon"], "mw": feed["mw"], "density": feed["density"],
+                     **{name: feed_component(feed, name) for name in CONVERSIONS.values()}}}
+
+
+# ---------------------------------------------------------------- per-sample values (6.13.0)
+def _properties_index(rows):
+    index = {}
+    for row in rows or []:
+        for key in (str(row.get("UID") or "").strip(), str(row.get("DateTime") or "").strip()):
+            if key:
+                index.setdefault(key, row)
+    return index
+
+
+def _f(value):
+    return float(value) if _is_valid_number(value) else None
+
+
+def _sample_values(carbon_row, components, feed, properties, base_row, reactor):
+    """wof of every component, the calculated columns and the naphtha balance of one DHA sample."""
+    error_text = lambda text: f"ERROR: {text}"
+    wt, bad = {}, []
+    for column in components:
+        value = carbon_row.get(column, "")
+        if value in (None, ""):
+            continue
+        if _is_valid_number(value):
+            wt[column] = float(value)
+        else:
+            bad.append(column)
+    out = {"wof": {}, "values": {}, "base": {}, "error": ""}
+    if not wt and not bad:
+        return out
+    missing = [c for c in wt if c not in CARBON_FRACTION]
+    c_feed = feed.get("carbon")
+    if bad:
+        reason = error_text("Invalid source value")
+    elif missing:
+        reason = error_text(f"no carbon fraction for {', '.join(missing)} (isomerization_reference.CARBON_FRACTION)")
+    elif not c_feed:
+        reason = error_text("feed Carbon wt% missing in the Run Plan (Feed)")
+    else:
+        reason = ""
+    carbon = sum(CARBON_FRACTION[c] * v for c, v in wt.items()) if not missing else None
+    if not reason and not carbon:
+        reason = error_text("carbon of the sample is 0")
+    if reason:
+        for column in list(wt) + bad:
+            out["wof"][column] = reason
+        for column in (YIELD_TOTAL_COLUMN, *CALCULATED_COLUMNS, *SAMPLE_COLUMNS):
+            out["values"][column] = reason
+        if carbon:
+            out["values"]["Carbon_naphtha [wt%]"] = carbon
+        out["error"] = reason
+        return out
+
+    ratio = c_feed / carbon                                   # naphtha_out / naphtha_feed (sheet rows 31 / 32)
+    wof = {c: v * ratio for c, v in wt.items()}
+    out["wof"] = wof
+    total = sum(wof.values())
+    gas = sum(wof.get(c, 0.0) for c in GAS_COMPONENTS)
+    v = out["values"]
+    v.update({YIELD_TOTAL_COLUMN: total, "Gas": gas, "C5+": total - gas, "H2_Consumption": total - 100.0,
+              "Carbon_naphtha [wt%]": carbon, "Naphtha_out/Naphtha_in": ratio})
+    for column, name in CONVERSIONS.items():
+        fed = feed_component(feed, name)
+        v[column] = 100.0 * (fed - wof.get(name, 0.0)) / fed if fed else ""
+    for column, (parts, converted) in SELECTIVITIES.items():
+        fed = feed_component(feed, converted)
+        consumed = fed - wof.get(converted, 0.0) if fed else None
+        v[column] = 100.0 * sum(wof.get(p, 0.0) for p in parts) / consumed if consumed else ""
+
+    # Naphtha balance of the sample's GC line (sheet rows 20-33, 104)
+    if base_row is None:
+        no_line = error_text("no GC line within ±1 h (Base table)")
+        for column in ("H2_out [g/h]", "Naphtha_out [g/h]", "Naphtha_in [g/h]", "H2_in [g/h]", "LHSV [1/h]",
+                       "H2/Naphtha (Rx inlet, mol)"):
+            v[column] = no_line
+        return out
+    n2, h2v, n2v = _f(base_row.get("N2[SLPH]")), _f(base_row.get("ESTD_H2")), _f(base_row.get("ESTD_N2"))
+    prop = properties.get(str(carbon_row.get("UID") or "").strip()) or properties.get(str(carbon_row.get("DateTime") or "").strip()) or {}
+    mw = _f(prop.get("Molecular Weight"))
+    if None in (n2, h2v, n2v) or not n2v:
+        reason = error_text("N2 flow or ESTD_H2 / ESTD_N2 missing on the GC line")
+        for column in ("H2_out [g/h]", "Naphtha_out [g/h]", "Naphtha_in [g/h]", "H2_in [g/h]", "LHSV [1/h]",
+                       "H2/Naphtha (Rx inlet, mol)"):
+            v[column] = reason
+        return out
+    naphtha_pct = 100.0 - h2v - n2v
+    total_flow = n2 / (n2v / 100.0)
+    h2_out = total_flow * h2v / 100.0 * MOLAR_VOLUME * 2.0
+    v["H2_out [g/h]"] = h2_out
+    if naphtha_pct <= 0:
+        # e.g. a bypass / H2-rich injection read as a reactor line: the workbook leaves such a column blank
+        reason = error_text(f"no naphtha on the GC line (H2 + N2 = {h2v + n2v:.2f} vol%)")
+        for column in ("Naphtha_out [g/h]", "Naphtha_in [g/h]", "H2_in [g/h]", "LHSV [1/h]", "H2/Naphtha (Rx inlet, mol)"):
+            v[column] = reason
+        return out
+    if mw is None:
+        reason = error_text("no Molecular Weight for this DHA sample (Offline Table-3)")
+        for column in ("Naphtha_out [g/h]", "Naphtha_in [g/h]", "H2_in [g/h]", "LHSV [1/h]", "H2/Naphtha (Rx inlet, mol)"):
+            v[column] = reason
+        return out
+    naphtha_out = total_flow * naphtha_pct / 100.0 * MOLAR_VOLUME * mw
+    naphtha_feed = naphtha_out / ratio                       # = naphtha_out · carbon_naphtha / C_feed
+    h2_in = h2_out + naphtha_feed * (total - 100.0) / 100.0
+    v.update({"Naphtha_out [g/h]": naphtha_out, "Naphtha_in [g/h]": naphtha_feed, "H2_in [g/h]": h2_in})
+    volume = (feed.get("catalyst_volume") or {}).get(_normalize_reactor(reactor) or "")
+    density = feed.get("density")
+    v["LHSV [1/h]"] = (naphtha_feed / density / volume if density and volume
+                       else error_text("feed density or catalyst volume of the reactor missing in the Run Plan"))
+    v["H2/Naphtha (Rx inlet, mol)"] = ((h2_in / 2.0) / (naphtha_feed / feed["mw"]) if feed.get("mw") and naphtha_feed
+                                       else error_text("feed Molecular Weight missing in the Run Plan"))
+    out["base"] = {"Naphtha_out": naphtha_out, "Carbon_out": naphtha_out * carbon / 100.0, "Naphtha_in": naphtha_feed,
+                   "Naphtha/H2": naphtha_pct * mw / (h2v * 2.0) if h2v else None, "MW_DHA": mw, "Carbon_naphtha": carbon}
+    return out

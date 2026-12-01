@@ -496,8 +496,9 @@
 
                     h2Out = (n2Slph / n2Ratio) * h2Ratio * 0.0416 * 2;
                     naphthaOut = (n2Slph / n2Ratio) * naphthaRatio * 0.0416 * mw;
-                    carbonOut = (naphthaOut * carbon) / 100;
-                    naphthaIn = (carbon !== 0) ? (carbonOut / (carbon / 100)) : naphthaOut;
+                    // 6.13.0: filled from the line's DHA sample by the Yield calculation (base_updates)
+                    carbonOut = null;
+                    naphthaIn = null;
                 }
             }
 
@@ -877,12 +878,21 @@
                     body: JSON.stringify({
                         carbon_rows: componentRows,
                         carbon_columns: componentColumns.length ? componentColumns : Object.keys(componentRows[0]),
-                        base_rows: computedBaseRows
+                        base_rows: computedBaseRows,
+                        run_plan: (() => { try { const rp = JSON.parse(sessionStorage.getItem('runPlanDashboardState') || localStorage.getItem('runPlanDashboardState') || '{}');
+                            return { feedRows: rp.feedRows || [], feedTables: rp.feedTables || {}, planData: rp.planData || {} }; } catch (e) { return {}; } })(),
+                        properties_rows: table3Rows
                     })
                 });
 
                 if (res.ok) {
                     const data = await res.json();
+                    // 6.13.0: naphtha balance of the lines with a DHA sample (Naphtha_out at the DHA MW, Carbon_out, Naphtha_in)
+                    const updates = new Map((data.base_updates || []).map(u => [`${u.DateTime}|${String(u.Reactor ?? '').replace(/^R/i, '')}`, u]));
+                    computedBaseRows.forEach(row => {
+                        const u = updates.get(`${row.DateTime}|${String(row.Reactor ?? '').replace(/^R/i, '')}`);
+                        if (u) Object.assign(row, { Naphtha_out: u.Naphtha_out, Carbon_out: u.Carbon_out, Naphtha_in: u.Naphtha_in, 'Naphtha/H2': u['Naphtha/H2'] ?? row['Naphtha/H2'] });
+                    });
                     let enriched = enrichRowsWithReactors(data.rows || []);
                     if (computedBaseRows.length > 0) {
                         enriched = mergeBaseTableValues(enriched, computedBaseRows);

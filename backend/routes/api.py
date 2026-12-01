@@ -376,6 +376,8 @@ def calculate_yield_table_api():
             body.get("carbon_rows", []),
             body.get("base_rows", []),
             carbon_columns=body.get("carbon_columns"),
+            run_plan=body.get("run_plan"),
+            properties_rows=body.get("properties_rows"),
         )
         return jsonify(result)
     except Exception as e:
