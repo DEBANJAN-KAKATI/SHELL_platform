@@ -1,4 +1,4 @@
-# ILS Dashboard (DHA Data Dashboard) v6.13.0
+# ILS Dashboard (DHA Data Dashboard) v6.14.0
 
 Local web dashboard for the ILS multi-reactor test unit. It reads the Run Plan workbook, the offline DHA reports, the
 online GC / process export and the liquid product data, joins them by time and reactor, and calculates base and yield
@@ -47,9 +47,12 @@ under the file box of the **Run Plan**, **Offline Analysis**, **Online Analysis*
 it found and loads it with **Sync now**; with **Auto-sync** on, the page loads new files by itself (checked on open and
 every 5 minutes). **Change folder** sets the folder once per process (Isomerization and General_MB each have their own,
 saved in `config/sync_sources.json`; Reforming keeps its auto-detected "… Online DHA Results" folder). In the folder:
-DHA reports (.XLS, in the folder or the sub-folder with most of them), the online export (`Operating Data.txt`, else the
-newest .txt), the ZMB export (newest .txt with "ZMB" or "blank" in its name) and the Run Plan (newest .xlsx with
-"RunPlan" in its name).
+DHA reports (.XLS, in the folder or the sub-folder with most of them), the online exports (the folder holding the most
+.txt exports with a Date/Time column; several are merged on import), the ZMB export (newest .txt with "ZMB" or "blank"
+in its name) and the Run Plan (newest .xlsx with "RunPlan" in its name, else any .xlsx with the sheets Plan and DOE).
+**6.14.0:** every item is also searched in sub-folders (3 levels; before, a Run Plan or exports in a sub-folder gave
+"Nothing to load"); when nothing is found the bar says what it looked for; Isomerization and General_MB share a folder
+until one of them sets its own.
 
 ## Run Plan: one template for every experiment (v6.6)
 The universal template has the sheets **Plan** (run, objective, catalyst loading plan with the role of each reactor),
@@ -63,6 +66,20 @@ block). Older RunPlan.xlsx files still load.
 export (ESTD_<name>), with spare rows for new molecules. Add them to an older Run Plan with
 `python scripts/run_plan_examples/add_molecular_weights.py RunPlan.xlsx`. The values are used by the calculations only
 and are not shown on the Run Plan page.
+
+**DOE editor (6.14.0).** The DOE tab has an editor: one table per block (Block-1 = R1–R4, Block-2 = R5–R8), one group
+of rows per condition, one row per reactor. Type Start, End, T, P, H2 (General_MB: total gas), naphtha / liquid and N2
+once in the first online reactor of the block: every reactor of the block takes them; a value typed in another reactor is
+for that reactor only (orange). The switch on the right takes a reactor **offline** for that condition. Status = OK or
+what is missing (the running condition may stay without End). **+ Add condition** continues a block. The rows are written
+into the DOE every page uses (Duration, H2 NLPH, Total gas, LHSV, H2/Naphtha, Check calculated as in the template).
+Edits stay when the workbook is loaded again; **Reset to the Run Plan file** drops them.
+**DOE auto-fill (6.14.0, switch on the DOE tab):** when Online Analysis has operating data, the conditions are read from
+it (block temperature / pressure and reactor flows at one level; `backend/services/doe_infer.py`) and the conditions the
+DOE does not have yet are added ("from data"; flows that did not change keep the previous DOE values); blank values are
+filled; differences to the DOE are reported, never overwritten. **Detect from operating data** does the same on demand.
+Leaving the Run Plan page for Offline Analysis (Next or menu) with an incomplete DOE opens a **caution box** (fill the DOE /
+continue / cancel).
 
 For a mass balance the Run Plan needs: DOE conditions with condition number, block, reactor, start and end (or duration);
 the total gas flow per reactor and condition (used when the export has no flow columns); the Feed Cut-In; the measured
@@ -78,7 +95,9 @@ neighbouring identified peaks' carbon number; lumps already counted in a family 
 every unknown peak with the reason, Table-3 holds RON, MW, Carbon, Hydrogen and SG.
 
 ### Online Analysis (Gas)
-Import the tab-delimited SystemTxt export. Every line has a **Condition** column (v6.9.4): the Run Plan DOE condition
+Import the tab-delimited SystemTxt export — or, since 6.14.0 in every process, a **folder** of exports (Folder button, path
+box or the OneDrive sync; sub-folders searched): Import merges them (one line per record, the readable copy of duplicates,
+sorted by GC Date/Time) and shows the newest data; Import again picks up new exports. Every line has a **Condition** column (v6.9.4): the Run Plan DOE condition
 whose window of that reactor contains the line time, blank outside every window; bypass lines list the condition of each
 block when they differ ("Block-1: 2, Block-2: 1").
 
@@ -233,6 +252,6 @@ Open http://localhost:5001. `data/` is mounted at `/app/data`; RunData is kept i
 the sources with `DASHBOARD_SOURCE_DIRECTORY`, `DASHBOARD_REACTOR_SOURCE_DIRECTORY` or `DASHBOARD_RUN_PLAN_FILE`.
 
 ## Tests
-`python -m pytest -q tests` (74 tests: isomerization yields vs every column of the workbook's Reactor sheets, Run Plan reader and molecular weights, online units and the internal standard
+`python -m pytest -q tests` (81 tests: DOE from the operating data, isomerization yields vs every column of the workbook's Reactor sheets, Run Plan reader and molecular weights, online units and the internal standard
 against the MassBal workbook, R08 conditions, mass balance, synced folder and Export Complete workbook, Reforming reactor
 per GC line and the Reforming reactor sheet).

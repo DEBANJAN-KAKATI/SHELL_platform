@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Step-by-step guide on every page (6.9.11)
     if (!document.querySelector('script[src*="guide.js"]')) {
         const guideScript = document.createElement('script');
-        guideScript.src = '/frontend/js/guide.js?v=3';
+        guideScript.src = '/frontend/js/guide.js?v=4';
         document.head.appendChild(guideScript);
     }
 
@@ -156,7 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Manual Historian save button (logic lives in historian_save.js)
     if (!isPlotDashboard) {
         const historianScript = document.createElement('script');
-        historianScript.src = '/frontend/js/historian_save.js?v=13';
+        historianScript.src = '/frontend/js/historian_save.js?v=14';
         historianScript.onload = () => {
             const runDataScript = document.createElement('script');
             runDataScript.src = '/frontend/js/run_data.js?v=8';

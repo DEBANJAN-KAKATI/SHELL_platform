@@ -1,7 +1,7 @@
 ---
 title: "ILS Dashboard — Developer Guide"
 subtitle: "System architecture, formula reference and the values you may need to change"
-version: "6.13.0"
+version: "6.14.0"
 date: "December 2026"
 ---
 
@@ -62,9 +62,9 @@ Table 2: What each page does per process.
 
 ## 3.1 The path of a run
 
-1. **Run Plan** (`POST /api/process-run-plan`): `backend/services/run_plan_service.py` reads the workbook. The universal template is detected by the Plan row "Reactor role" and parsed by `run_plan_template.py` (Feed tables, Plan / catalyst loading, DOE conditions, Step 0 pre-run). The result is stored as `runPlanDashboardState`.
+1. **Run Plan** (`POST /api/process-run-plan`): `backend/services/run_plan_service.py` reads the workbook. The universal template is detected by the Plan row "Reactor role" and parsed by `run_plan_template.py` (Feed tables, Plan / catalyst loading, DOE conditions, Step 0 pre-run). The result is stored as `runPlanDashboardState`. The DOE editor (`doe_editor.js`) adds or changes conditions in the same `doeData.rows`; its own state is `ils_doe_editor`.
 2. **Offline Analysis** (`POST /api/process`, Reforming `POST /api/reforming/process`): every DHA `.XLS` in the folder is read (Isomerization `backend/loaders/xls_loader.py`; Reforming `backend/reforming/dha_loader.py`). Result: `dhaDashboardState` (Table-1/2/3) and, for Reforming, `ils_reforming_offline`.
-3. **Online Analysis** (`POST /api/process-online`): `online_analysis_service.py` reads the tab-delimited export into `dhaOnlineState`. General_MB converts units with `POST /api/online-units`. Reforming can first merge a folder of exports (`POST /api/reforming/merge-operating`).
+3. **Online Analysis** (`POST /api/process-online`): `online_analysis_service.py` reads the tab-delimited export into `dhaOnlineState`. General_MB converts units with `POST /api/online-units`. A folder of exports (or a `;` list) is merged first (`POST /api/merge-online`, Reforming `POST /api/reforming/merge-operating`; same rules). With DOE auto-fill on, the conditions are then read from the data (`POST /api/doe/infer`) and added to the DOE where it has none.
 4. **Calculation**: the Base table is rebuilt in the browser from `dhaOnlineState` (`calculation_table.js → reconstructBaseRows`); the Yield table is calculated on the server (`POST /api/calculate-yield-table`), which also returns the naphtha balance of the Base-table lines that have a DHA sample (`base_updates`). Reforming calls `POST /api/reforming/reactor-calc`. General_MB calls `POST /api/mass-balance`.
 5. **Outputs**: Plots, Summary Dashboard (A4), Export Complete (`POST /api/export-xlsx`), Save Run Details (`/api/run-data/runs`), History (`/api/historian/*`).
 
@@ -82,6 +82,7 @@ All keys of a run. `historian_save.js` (`STATE_KEYS`) and `run_data.js` (`source
 | `ils_liquid_state`, `ils_zmb_state`, `ils_zmb_pump`, `ils_mass_balance_state`, `ils_plot_mb` | General_MB | liquid samples, blank run, pump check, mass balance choices |
 | `ils_reforming_offline`, `ils_reforming_carbon_state`, `ils_reforming_summary_state`, `ils_reforming_reactor_lines`, `ils_reforming_calc`, `ils_reforming_calc_options`, `ils_reforming_operating_source` | Reforming | DHA rows, tables, GC lines with reactor, reactor calculation cache (keyed by a content signature), merge source + report |
 | `ils_plot_preferences`, `ils_plot_extra`, `ils_data_sync` | Plots / sync | display choices, synced file signatures |
+| `ils_doe_editor`, `ils_online_source` (localStorage `ils_doe_autofill`) | DOE editor / Online | edited and auto-filled conditions, the Run Plan file's DOE rows, last auto-fill; merge source + report (Isomerization / General_MB); auto-fill on / off |
 
 Table 3: State keys.
 
@@ -113,10 +114,11 @@ Table 4: Pairing and condition rules.
 | `backend/services/online_units.py` | **General_MB unit conversion**, internal standard, built-in molar masses |
 | `backend/services/mass_balance.py` | **General_MB mass balance** per sample × reactor |
 | `backend/services/custom_table_service.py` | safe formula engine of the Custom table (whitelisted AST, no `eval`) |
-| `backend/services/excel_export_service.py`, `historian.py`, `run_data.py`, `sync_source.py`, `dialog_service.py` | Export Complete, run history, saved runs, OneDrive folders, native file pickers |
+| `backend/services/excel_export_service.py`, `historian.py`, `run_data.py`, `sync_source.py`, `dialog_service.py` | Export Complete, run history, saved runs, OneDrive folders (searched with sub-folders; Run Plan found by name or by its Plan + DOE sheets), native file pickers |
+| `backend/services/doe_infer.py` | **DOE conditions from the operating data** (6.14.0): conditions per block from the tags, used by the DOE auto-fill |
 | `backend/reforming/` | Reforming package: `dha_loader.py`, `unknowns.py` (unknown peaks → carbon number), `service.py`, `operating.py`, `operating_merge.py` (many exports → one), **`reactor_calc.py`** (reactor sheets), `sync_source.py`, `routes.py` |
 | `features/data_integrity/` | removable plug-in: statistics and MAD outlier flags |
-| `frontend/js/` | one script per page + shared helpers (`navigation.js`, `guide.js`, `data_sync.js`, `export_complete.js`, `mb_core.js`, `reforming_*.js`) |
+| `frontend/js/` | one script per page + shared helpers (`navigation.js`, `guide.js`, `data_sync.js`, `export_complete.js`, `mb_core.js`, `online_merge.js` (folder of exports → merged import, every process), `doe_editor.js` (DOE editor, auto-fill, caution box), `reforming_*.js`) |
 | `scripts/docs/` | builders of the user documentation, the picture guide and this guide |
 | `tests/` | pytest suite and the reference fixtures |
 
@@ -234,13 +236,32 @@ $$\text{LHSV} = \frac{N_{feed}}{\rho\,V_{cat}}\ [25]\qquad \frac{H_2}{N}\Big|_{m
 
 $V_{N_2}$ = DOE "N2 dilution flow (NLPH)" of the line's condition; $H_{2,inlet}$ = DOE "H2 Flow (gms/h)"; T/P by block; yields from `YIELD_START_H` (12 h) after the block's Feed Cut-In (before: wof = wt, yields "—").
 
-## 5.8 Plots and Data Integrity
+## 5.8 DOE editor and DOE from the operating data (6.14.0)
+
+**Editor rows** (`doe_editor.js buildRows`): a condition holds block values (typed in the lead row = the first online reactor of the block) and per-reactor overrides; an offline reactor gets no row. Each online reactor gets one DOE row with the workbook's columns:
+
+$$\text{Duration} = t_{end}-t_{start}\qquad H_2\,[\text{NLPH}] = \frac{\dot m_{H_2}}{M_{H_2}}V_m\quad(M_{H_2}=2,\ V_m=24.041\ \text{L/mol, template Plan C29/C30})$$
+
+$$\text{Total gas} = H_2\,[\text{NLPH}] + N_2\ \text{(General\_MB: typed)}\qquad \text{LHSV} = \frac{\dot m_{liq}}{\rho_{feed}V_{cat}}\qquad \frac{H_2}{N}\Big|_{mol} = \frac{\dot m_{H_2}/2}{\dot m_{liq}/MW_{feed}}\qquad \text{GoR} = \frac{\text{Total gas}}{\dot m_{liq}/\rho_{feed}}$$
+
+Check = OK, or "Missing: …" (Start, T, P, H2 or Total gas, liquid, N2; End except for the last condition of a block, which may run open). Conditions the Run Plan file also has are replaced by the file when it is loaded again unless they were edited here; auto-filled conditions are always replaced by the file.
+
+**Conditions from the operating data** (`doe_infer.infer_conditions`). Tags per block: temperature `10i1TIC02` / `10i2TIC02`, pressure `10i1PIC01` / `10i2PIC01`; per reactor r: gas feed `01i14FIC0r` (NmL/h), N2 dilution `10i1FIC0k` / `10i2FIC0k` (NmL/h, k = position in the block), liquid `02i2FIC0r` (g/h). Steps:
+
+1. A value $v$ more than 8× the run median $m$ of its tag is scaled back by $10^k$ when $v/10^k$ is within a factor 1.6 of $m$ (locale-damaged exports: 699.797 → 6.99797 barg); a value still 10× away from the median of its neighbours is dropped. A flow whose 75th percentile in the run is below the on-level (liquid 0.3 g/h, N2 100 NmL/h) belongs to a reactor that is never fed: it is set to 0 (sensor noise).
+2. Lines in time order join the current stretch while every signal is within tolerance of the stretch's median: T ±1 °C, P ±0.3 bar, liquid ±max(0.05 g/h, 8 %), N2 ±max(100 NmL/h, 8 %); two values both below the on-level are equal. A differing line is a blip (next line back at the level), the start of a new stretch (next line agrees with it) or a transition (ramp).
+3. Stretches of fewer than 2 lines are transitions; neighbouring stretches at the same level are joined; only stretches with a reactor online are conditions. A reactor is online when ≥ 60 % of its lines have liquid ≥ 0.3 g/h (exports without liquid tags: gas ≥ 50 NmL/h; no flow tags: unknown, kept).
+4. Start = the first line after the previous condition (the first condition: the first fed line of the ramp); end = the next start, or the last line before a pause > 4 h; the last condition is open. Values = medians: T to 0.5 °C, P to 0.1 bar; $\dot m_{H_2} = \frac{F_{gas}}{1000}\frac{M_{H_2}}{V_m}$, N2 = FIC/1000.
+
+**Auto-fill** (`doe_editor.js mergeDetected`): a detected condition that starts after the end of the block's last DOE condition (or after its start, with another T/P, when it has no end) is added (its open predecessor gets the new start as end); its flows keep the previous DOE condition's values when the measured flow did not change (within ±8 %), else the measured ones. Overlapping conditions only get their blank values filled; a different T (> 1 °C) or P (> 0.3 bar) is reported, never overwritten. Runs when Online Analysis has data and `localStorage ils_doe_autofill` ≠ '0'.
+
+## 5.9 Plots and Data Integrity
 
 $$\bar y_k = \frac{1}{n_k}\sum_{j=k-h}^{k+h} y_j,\ h = \frac{w-1}{2},\ w\in\{3,5,7\}\ (\texttt{plots.js → movingAverage})\qquad z_j = \frac{0.6745\,(x_j - \tilde x)}{\text{MAD}}$$
 
 A value is flagged when $|z|$ exceeds the sensitivity (default 3.5, `features/data_integrity/feature.py`); groups with fewer than 3 values or MAD = 0 are not scored. Data are never changed.
 
-## 5.9 Formulas that still exist in two places
+## 5.10 Formulas that still exist in two places
 
 | Formula | Server (source of truth) | Browser copy | When you change it |
 |---|---|---|---|
@@ -274,6 +295,12 @@ Change a value **only in the file named**, run the tests (chapter 8), increase t
 | Molar masses | Run Plan tbl_MW first; built-in fallback | `online_units.COMPONENTS`, `MW_AR` 39.948, `MW_C` 12.011, `MOLAR_VOLUME` 22.414, `INTERNAL_STANDARDS`, `NAME_KEYS`, `ALIASES` | General_MB units |
 | Outlier sensitivity | 3.5 | `features/data_integrity/feature.py` (`threshold`) | Data Integrity |
 | OneDrive auto-sync interval | 5 min | `data_sync.js POLL_MS` | sync bar |
+| Sub-folder levels searched in a synced folder | 3 | `sync_source.SEARCH_DEPTH` | sync bars |
+| DOE detection tolerances | T ±1 °C, P ±0.3 bar, flows ±8 % | `doe_infer.TOLERANCE`, `FLOW_TOLERANCE`, `N2_TOLERANCE` | DOE auto-fill |
+| Flow on-levels / online share | liquid 0.3 g/h, N2 100 NmL/h, 60 % | `doe_infer.ON_LEVEL`, `ON_SHARE`, `GAS_ON` | DOE auto-fill |
+| Lines per detected condition / pause | 2 lines / 4 h | `doe_infer.MIN_LINES`, `GAP_H` | DOE auto-fill |
+| H2 molar mass and gas molar volume of the DOE | 2 g/mol, 24.041 L/mol | `doe_infer.H2_MOLAR_MASS`, `MOLAR_VOLUME`; `doe_editor.js` same names | DOE rows, auto-fill |
+| DOE tags per block / reactor | see 5.8 | `doe_infer.BLOCKS`, `GAS_TAG`, `LIQUID_TAG` | DOE auto-fill |
 | Saved-run limit | 25 MB | `run_data.MAX_STATE_BYTES` | Save Run Details |
 | Export limits | 200 000 rows, 500 columns, 40 images | `excel_export_service.MAX_ROWS / MAX_COLUMNS / MAX_IMAGES` | Export Complete |
 
@@ -283,7 +310,7 @@ Values that are **not** in the code but in the Run Plan workbook (change them th
 
 # 7. Recipes
 
-**Change a formula.** Find it in chapter 5 → change the server function → if it is listed in 5.9, change the browser copy too → update the expected values in the test that covers it (chapter 8) → `python -m pytest -q tests` → bump the cache-buster of any changed `.js` → `VERSION` + `CHANGELOG.md` + this guide.
+**Change a formula.** Find it in chapter 5 → change the server function → if it is listed in 5.10, change the browser copy too → update the expected values in the test that covers it (chapter 8) → `python -m pytest -q tests` → bump the cache-buster of any changed `.js` → `VERSION` + `CHANGELOG.md` + this guide.
 
 **Add an Isomerization component or group.** `component_category.REPORTED_COMPONENTS` (name → carbon number) or `UNIDENTIFIED_GROUPS`; give it a carbon fraction in `isomerization_reference.CARBON_FRACTION` (the Yield table refuses a component without one: `ERROR: no carbon fraction for …`); add it to `GAS_COMPONENTS` / `SELECTIVITIES` if needed.
 
@@ -314,6 +341,7 @@ Run `python -m pytest -q tests` (≈ 7 s). Every formula of chapter 5 is covered
 | `test_mass_balance.py` | closure, carbon balance, conversion / selectivity / yield, chemistry-independent reference |
 | `test_reforming_reactor_calc.py` | every reactor-sheet formula, yield start, block tags, ESTD route, pre-run lines, last condition |
 | `test_reforming_reactors.py`, `test_reforming_operating_merge.py` | reactor per GC line, cycle inference, merging exports |
+| `test_doe_infer.py` | DOE conditions from the operating data: steps, blips, damaged values, unfed reactors, pauses, the R08 export, folders |
 | `test_run_plan_*.py`, `test_sync_and_export.py` | Run Plan reader, molecular weights, synced folders, Export Complete |
 
 Table 9: Test files.

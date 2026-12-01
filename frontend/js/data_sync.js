@@ -17,7 +17,7 @@
     const PAGES = {
         run_plan: {
             input: '#runPlanFile', button: '#runPlanProcess', status: '#runPlanStatus', anchor: '#runPlanFile',
-            pathKey: 'run_plan_file', sigKey: 'run_plan_signature', what: 'Run Plan', okText: /loaded|ready/i,
+            pathKey: 'run_plan_file', sigKey: 'run_plan_signature', what: 'Run Plan', lookKey: 'run_plan', okText: /loaded|ready/i,
             hasData: () => { const s = readJson(sessionStorage, 'runPlanDashboardState'); return !!(s && (s.doeData?.rows?.length || s.feedRows?.length || s.planData?.rows?.length)); },
         },
         offline: {
@@ -31,12 +31,12 @@
         online: {
             input: '#onlineFile', button: '#onlineProcess', status: '#onlineStatus', anchor: '.online-source-row',
             pathKey: reforming ? 'operating_file' : 'online_file', sigKey: reforming ? 'operating_signature' : 'online_signature',
-            what: reforming ? 'Operating Data' : 'online export', okText: /ready/i,
+            what: reforming ? 'Operating Data' : 'online export', lookKey: reforming ? 'operating' : 'online', okText: /ready/i,
             hasData: () => { const s = readJson(sessionStorage, 'dhaOnlineState') || readJson(localStorage, 'dhaOnlineState'); return !!(s && Array.isArray(s.rows) && s.rows.length); },
         },
         zmb: {
             input: '#zmbFile', button: '#zmbProcess', status: '#zmbStatus', anchor: '.online-source-row',
-            pathKey: 'zmb_file', sigKey: 'zmb_signature', what: 'ZMB export', okText: /ready/i,
+            pathKey: 'zmb_file', sigKey: 'zmb_signature', what: 'ZMB export', lookKey: 'zmb', okText: /ready/i,
             hasData: () => { const s = readJson(sessionStorage, 'ils_zmb_state'); return !!(s && Array.isArray(s.rows) && s.rows.length); },
         },
     };
@@ -113,7 +113,12 @@
         }
         const path = status[cfg.pathKey];
         const modified = status[cfg.pathKey.replace(/_file$/, '_modified')];
-        return path ? `<b>${esc(fileName(path))}</b>${modified ? ` · updated ${esc(modified)}` : ''}` : `<b>No ${esc(cfg.what)} in the folder</b>`;
+        const count = status[cfg.pathKey.replace(/_file$/, '_count')];
+        // 6.14.0: several exports → their folder is given and merged on import (the newest data, one line per record)
+        const what = count > 1 ? `${count} exports in <b>${esc(fileName(path))}</b> (merged on import)` : `<b>${esc(fileName(path))}</b>`;
+        const lookedFor = status.looked_for?.[cfg.lookKey];
+        return path ? `${what}${modified ? ` · updated ${esc(modified)}` : ''}`
+            : `<b>No ${esc(cfg.what)} found</b>${lookedFor ? ` — looked for ${esc(lookedFor)} in the folder and its sub-folders` : ''}`;
     }
 
     function render(note = '') {
@@ -132,10 +137,11 @@
         if (stale) bar.classList.add('stale');
         const seen = readSync()[page];
         const state = busy ? 'Syncing…'
-            : !status[cfg.pathKey] ? 'Nothing to load'
+            : !status[cfg.pathKey] ? 'Nothing found to load'
             : stale ? (cfg.hasData() ? 'New data available' : 'Not loaded yet')
             : `Up to date${seen?.synced_at ? ` (synced ${new Date(seen.synced_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''}`;
-        text.innerHTML = `<b>OneDrive sync · ${state}</b>${note ? ` — ${esc(note)}` : ''}<br>${detail()}<br><span class="rf-sync-path-text" title="${esc(status.folder)}">${esc(status.folder)}</span>`;
+        text.innerHTML = `<b>OneDrive sync · ${state}</b>${note ? ` — ${esc(note)}` : ''}<br>${detail()}<br><span class="rf-sync-path-text" title="${esc(status.folder)}">${esc(status.folder)}</span>`
+            + (status.shared_from ? ` <i>(folder of ${esc(status.shared_from === 'general_mb' ? 'General_MB' : 'Isomerization')} — “Change folder” sets one for this process)</i>` : '');
     }
 
     async function refreshStatus() {

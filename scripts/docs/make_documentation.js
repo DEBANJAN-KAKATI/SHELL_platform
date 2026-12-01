@@ -36,7 +36,7 @@ const c = [];
 c.push(new Paragraph({ spacing: { before: 2400, after: 200 }, children: [new TextRun({ text: 'ILS DASHBOARD', bold: true, size: 56, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'User and Technical Documentation', size: 36, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 600 }, children: [new TextRun({ text: 'Digital data integration and visualisation platform for HTE catalyst testing', size: 24, color: GREY })] }));
-c.push(p([b('Version: '), r('6.13.0 (December 2026)')]));
+c.push(p([b('Version: '), r('6.14.0 (December 2026)')]));
 c.push(p([b('Prepared by: '), r('Debanjan Kakati, Digitalization Intern (Practice School – II, BITS Pilani, Goa Campus)')]));
 c.push(p([b('Mentor: '), r('Sankar Sasmal'), r('     '), b('Line manager: '), r('Shamayita Kanungo')]));
 c.push(gap());
@@ -75,13 +75,13 @@ c.push(h2('3.1 Starting the dashboard'));
 c.push(num('Open the dashboard folder and double-click run_dashboard.bat.', 'n1'));
 c.push(num('The launcher uses an existing Python environment if one works; otherwise it uses an installed Python, and only if none exists it downloads a private copy.', 'n1'));
 c.push(num('Packages are installed only the first time or after the requirements change. If the network blocks downloads, place a "wheels" folder with the packages next to the launcher; installation then works offline.', 'n1'));
-c.push(num('The browser opens the dashboard. The menu bar shows the version (for example v6.13.0) on the right.', 'n1'));
+c.push(num('The browser opens the dashboard. The menu bar shows the version (for example v6.14.0) on the right.', 'n1'));
 c.push(h2('3.2 Good to know'));
 c.push(bul('If the default port is busy, the launcher uses the next free port and prints the address.'));
 c.push(bul('If a dashboard from the same folder is already running, the launcher opens it instead of starting a second one. After an update, close the old dashboard window first.'));
 c.push(bul('Use one browser tab for a run: working data is kept per tab. The ↻ button resets the tab and the Run Number.'));
 c.push(bul('A round "?" button at the bottom right of every page starts the guide: it highlights the controls of the page one by one and explains them. The "Next" button beside it opens the next step of the workflow (Run Plan, Offline, Online, Calculation, Plots). The companion "Step-by-step picture guide" shows the same steps with screenshots.'));
-c.push(bul('OneDrive sync: the Run Plan, Offline and Online pages show a sync bar for the shared folder of the run (every process). "Sync now" loads the newest run plan, DHA reports and exports; with Auto-sync on, new files are loaded every few minutes.'));
+c.push(bul('OneDrive sync: the Run Plan, Offline and Online pages show a sync bar for the shared folder of the run (every process). "Sync now" loads the newest run plan, DHA reports and exports — found in the folder or its sub-folders (a run plan by its name or by its Plan and DOE sheets; several exports are merged); with Auto-sync on, new files are loaded every few minutes. When nothing is found the bar says what it looked for.'));
 c.push(bul('Export Complete (Calculation, Plots, Summary Dashboard) downloads one Excel workbook with every table of the run, one sheet per table, and the plots.'));
 c.push(bul('Optional login for sharing on a network: set the DASHBOARD_USER and DASHBOARD_PASS environment variables before starting.'));
 
@@ -119,7 +119,11 @@ c.push(table([['Sheet', 'Content', 'Checks in the dashboard'],
   ['Feed', 'Four tables: feed properties, liquid composition, group-type summary and gas composition, plus gas feed settings', 'Totals checked to 100 %; empty rows hidden']], [1300, 4826, 2900]));
 c.push(h2('6.1 Pre-run'));
 c.push(p('The pre-run (for example drying, reduction and feed cut-in) is entered step by step in the DOE sheet: phase, gas, start and target temperature, ramp rate, hold time and pressure. The template calculates start and end times per block and draws a temperature and pressure profile. The Pre-run tab of the dashboard shows the same table and one chart per reactor block. The feed cut-in time becomes the start of time on stream.'));
-c.push(h2('6.2 What the run plan must contain for a mass balance'));
+c.push(h2('6.2 DOE editor and DOE from the operating data'));
+c.push(p('The DOE tab has an editor, so a new condition does not have to be typed in Excel first. There is one table per reactor block (Block-1 = R1–R4, Block-2 = R5–R8), with one group of rows per condition and one row per reactor. Fill Start, End, temperature, pressure, H2 flow (General_MB: total gas), naphtha / liquid flow and N2 dilution flow once in the first online reactor of the block: every reactor of the block takes the same values. A value typed in another reactor is for that reactor only (orange). The switch on the right takes a reactor offline for that condition. The Status column says OK or what is missing; the condition that is still running may stay without an end. "+ Add condition" continues a block from the end of the previous condition.'));
+c.push(p('Auto-fill (on by default, switch on the DOE tab): when Online Analysis has operating data, the dashboard reads the conditions from it — temperature and pressure of each block and the flows of each reactor stay at one level during a condition — and adds the conditions the DOE does not have yet. Flows that did not change keep the values of the previous DOE condition; blank values of existing conditions are filled; a temperature or pressure that differs from the DOE is reported, never overwritten. Added conditions are marked "from data" and can be reviewed, changed or undone. Conditions edited in the dashboard stay when the run plan workbook is loaded again; "Reset to the Run Plan file" drops them.'));
+c.push(p('Leaving the Run Plan page for Offline Analysis with an incomplete DOE (Next or the menu) opens a caution box: fill the DOE, continue without it, or cancel.'));
+c.push(h2('6.3 What the run plan must contain for a mass balance'));
 c.push(bul('DOE conditions with condition number, block, reactor, start and end (or duration).'));
 c.push(bul('The total gas flow of each reactor and condition, used when the online export has no flow columns.'));
 c.push(bul('The feed cut-in time.'));
@@ -199,7 +203,7 @@ c.push(p('On the Plots page, General_MB adds a row of choices: the data (per gas
 c.push(h1('9. Reforming: many reactors and the reactor calculations'));
 c.push(p('Reforming runs test several reactors in parallel, catalyst and inert, with one gas chromatograph that samples them in turn. The dashboard therefore gives every hydrocarbon analysis (DHA) the reactor of its own gas analysis and calculates every reactor as the reference reforming workbook does.'));
 c.push(h2('9.1 Operating data from several exports'));
-c.push(p('The plant server writes a new export of the gas analysis and process data again and again, each covering an overlapping part of the run. Put them all in one folder (or in the synced folder) and give that folder on Online Analysis (Folder button, or the OneDrive sync). Import merges them: one line per process record, the readable copy when a line appears in several files (copies with damaged numbers lose), sorted by the time of the gas analysis. Pressing Import again picks up new exports. Show details lists the files used and any period that no export covers.'));
+c.push(p('The plant server writes a new export of the gas analysis and process data again and again, each covering an overlapping part of the run. Put them all in one folder (or in the synced folder) and give that folder on Online Analysis (Folder button, or the OneDrive sync); since 6.14 this works for every process. Import merges them: one line per process record, the readable copy when a line appears in several files (copies with damaged numbers lose), sorted by the time of the gas analysis. Pressing Import again picks up new exports. Show details lists the files used and any period that no export covers.'));
 c.push(h2('9.2 Reactor of every sample'));
 c.push(p('A DHA sample takes the reactor of the gas analysis whose time is closest to the sample time (from 10 minutes before to 60 minutes after, each analysis used once). Analyses exported without a reactor number but containing naphtha get the reactor that continues the sampling cycle of the chromatograph. A sample after the end of the loaded exports, or inside a pause of them, shows \"Waiting for operating data\" or \"No operating data for this period\" instead of an error and is calculated as soon as the export that covers it is loaded.'));
 c.push(h2('9.3 Reactor calculations'));
@@ -402,7 +406,8 @@ c.push(table([['Symptom', 'Cause and fix'],
   ['Package installation fails (403)', 'The network blocks downloads: install from a wheels folder prepared on another computer'],
   ['Reforming: samples show "Waiting for operating data"', 'The loaded exports end before these samples: put the newer export in the folder and press Import (or Sync now)'],
   ['Reforming: "No operating data for this period"', 'No export in the folder covers that time: add the export of that period'],
-  ['Reforming: condition number does not change', 'The new test condition is not in the run plan DOE yet: add it (start, temperature, flows) and reload the run plan'],
+  ['Condition number does not change', 'The new test condition is not in the DOE yet: add it on Run Plan → DOE (+ Add condition), or let auto-fill add it from the operating data'],
+  ['Sync bar says "Nothing found to load"', 'The synced folder (and three levels of sub-folders) has no run plan / export: the bar names what it looked for; check the folder with "Change folder"'],
   ['Yield table: yields present, flows show an error', 'The sample has no gas analysis of its reactor within one hour, or the feed density / catalyst volume is missing in the run plan']], [3400, 5626]));
 
 // ---------- 13
@@ -421,7 +426,8 @@ c.push(table([['Version', 'Period', 'Main content'],
   ['6.10', 'November 2026', 'Floating guide with Next, OneDrive sync for every process, Export Complete workbook, additional graphs; Reforming with any number of reactors'],
   ['6.11', 'November 2026', 'Reforming reactor calculations as the reference workbook; full-run fixes, data checks'],
   ['6.12', 'November 2026', 'Reforming: several operating exports merged automatically; details shown on request'],
-  ['6.13', 'December 2026', 'Isomerization yield table with the carbon balance of the reference workbook (conversions, selectivities, flows); Developer Guide']], [1500, 2000, 5526]));
+  ['6.13', 'December 2026', 'Isomerization yield table with the carbon balance of the reference workbook (conversions, selectivities, flows); Developer Guide'],
+  ['6.14', 'December 2026', 'DOE editor on the Run Plan page, DOE auto-fill from the operating data, caution box; sync finds files in sub-folders; exports merged for every process']], [1500, 2000, 5526]));
 c.push(h1('Glossary'));
 c.push(table([['Term', 'Meaning'],
   ['Bypass line', 'Gas analysis of the feed gas taken around the reactors (reactor 0)'],
@@ -453,7 +459,7 @@ const doc = new Document({
     { reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] },
     ...['num', 'n1', 'n2', 'n3'].map(ref => ({ reference: ref, levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 300 } } } }] }))] },
   sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1440, bottom: 1300, left: 1440, right: 1440 } } },
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · User and Technical Documentation · v6.13.0', size: 16, color: GREY })] })] }) },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · User and Technical Documentation · v6.14.0', size: 16, color: GREY })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 18, color: GREY })] })] }) },
     children: c }]
 });
