@@ -28,6 +28,7 @@ from backend.reforming.reactor_calc import parse_time, reactor_id
 BASE = Path(__file__).resolve().parents[2]
 MERGED_DIR = BASE / "data" / "operating_merged"
 REQUIRED = ("Date/Time", "GC Date/Time")
+NEEDED = ("Date/Time",)          # 6.14.0: exports without a GC Date/Time column merge too (by Date/Time)
 GC_SAME_S = 5                     # GC Date/Time this close = the same injection
 GAP_H = 4.0                       # a pause between lines longer than this is reported
 DAMAGED = re.compile(r"^[-+]?\d{1,3}(\.\d{3}){2,}(\.\d+)?$|^[-+]?\d+\.\d+\.\d")   # 18.501.102, 16.083.333.492.279 (2+ dots)
@@ -51,14 +52,19 @@ def operating_files(source):
     for item in items:
         path = Path(item)
         if path.is_dir():
-            paths += sorted((p for p in path.iterdir() if p.is_file() and p.suffix.lower() == ".txt"),
-                            key=lambda p: (p.stat().st_mtime, p.name))
+            # 6.14.0: the exports of the folder, else of the sub-folder holding the most (synced SharePoint folders)
+            # (every .txt of a folder with exports is listed, so other .txt files show up as skipped in the report)
+            from backend.services.sync_source import export_folder, export_files
+            found = [p for p in path.iterdir() if p.is_file() and p.suffix.lower() == ".txt"] if export_files(path) else []
+            if not found:
+                _, found = export_folder(path)
+            paths += sorted(found, key=lambda p: (p.stat().st_mtime, p.name))
         elif path.is_file():
             paths.append(path)
         else:
             raise ValueError(f"Not found: {item}")
     if not paths:
-        raise ValueError("No .txt files in the chosen folder.")
+        raise ValueError("No .txt files with GC / operating exports (a Date/Time column) in the chosen folder or its sub-folders.")
     unique, seen = [], set()
     for path in paths:
         key = str(path.resolve())
@@ -96,13 +102,15 @@ def merge(source):
         except ValueError as error:
             info["skipped"] = str(error)
             continue
-        if not all(name in frame.columns for name in REQUIRED):
-            info["skipped"] = "not an operating export (no Date/Time and GC Date/Time columns)"
+        if not all(name in frame.columns for name in NEEDED):
+            info["skipped"] = "not an operating export (no Date/Time column)"
             continue
         for column in frame.columns:
             if column not in columns:
                 columns.append(column)
         numeric_columns = [c for c in frame.columns if c not in REQUIRED and not c.startswith("Name_")]
+        if "GC Date/Time" not in frame.columns:
+            frame["GC Date/Time"] = ""
         times = []
         for record in frame.to_dict(orient="records"):
             row = {c: str(v).strip() for c, v in record.items()}

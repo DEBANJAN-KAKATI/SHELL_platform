@@ -80,7 +80,7 @@ def test_merged_file_is_a_normal_export_and_the_same_source_gives_the_same_file(
 
 
 def test_errors_name_what_is_missing(tmp_path):
-    with pytest.raises(ValueError, match="No .txt files"):
+    with pytest.raises(ValueError, match="No .txt files with GC / operating exports"):
         merge(str(tmp_path))
     with pytest.raises(ValueError, match="Not found"):
         merge(str(tmp_path / "missing"))
@@ -93,3 +93,19 @@ def test_reactor_sequence_breaks_are_found():
     breaks = sequence_breaks([(t0 + timedelta(hours=2 * i), r) for i, r in enumerate(order)])
     assert breaks and breaks[0].startswith("23.11.2026 20:00 (R6 after R6)")
     assert sequence_breaks([(t0 + timedelta(hours=2 * i), r) for i, r in enumerate(["R2", "R6"] * 6)]) == []
+
+
+def test_exports_in_a_sub_folder_and_without_gc_column_merge_too(tmp_path):
+    """6.14.0: the synced parent folder is given (exports one level down); an export without GC Date/Time merges by
+    Date/Time (Isomerization / General_MB exports use the same merge)."""
+    sub = tmp_path / "Run 20" / "Online data"
+    sub.mkdir(parents=True)
+    write(sub, "Result_1.txt", [row("19.11.2026 00:56:50", "19.11.2026 02:37:43", "2")], 1_700_000_000)
+    write(sub, "Result_2.txt", [row("19.11.2026 03:01:04", "19.11.2026 04:42:02", "6"),
+                                row("19.11.2026 00:56:50", "19.11.2026 02:37:43", "2")], 1_700_000_100)
+    plain = tmp_path / "Run 20" / "plain.txt"
+    plain.write_bytes(b"Date/Time\tSampled_reactor\t10i1TIC02\r\n20.11.2026 10:00:00\t1\t491\r\n")
+    out = merge(str(tmp_path))
+    assert [r["Date/Time"] for r in out["rows"]] == ["19.11.2026 00:56:50", "19.11.2026 03:01:04"]
+    out = merge([str(sub / "Result_1.txt"), str(plain)])
+    assert [r["Date/Time"] for r in out["rows"]] == ["19.11.2026 00:56:50", "20.11.2026 10:00:00"]

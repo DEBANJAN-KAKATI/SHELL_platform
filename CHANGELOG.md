@@ -1,3 +1,33 @@
+## 6.14.0 (2026-12-01) — DOE editor, DOE auto-fill, sync from sub-folders, merge for every process
+- **Fix: OneDrive sync "Nothing to load" on Run Plan and Online.** The sync only looked in the top folder and only for a
+  Run Plan named "RunPlan…". Now the synced folder and 3 levels of sub-folders are searched
+  (`sync_source.folders`, `SEARCH_DEPTH`); the Run Plan is the newest RunPlan*.xlsx, else any .xlsx with the sheets Plan and
+  DOE (read from xl/workbook.xml); the online exports are the folder holding the most .txt exports (a Date/Time column),
+  ZMB exports left out; several exports → the folder is given and merged on import, signature over all of them. The bar
+  says what it looked for when nothing is found. Isomerization / General_MB use the other one's folder until they set their
+  own. Reforming uses the same search (`backend/reforming/sync_source.py`).
+- **Fix: merging exports on Online Analysis works for every process** (was Reforming only): `frontend/js/online_merge.js`
+  (replaces `reforming_online_merge.js`), `POST /api/merge-online`, `POST /api/browse-online-folder`, state
+  `ils_online_source`. A folder without exports uses its sub-folder with the most; exports without a GC Date/Time column
+  merge by Date/Time.
+- **DOE editor** on Run Plan → DOE (`frontend/js/doe_editor.js`, state `ils_doe_editor`): one table per block, one row per
+  reactor; values typed in the block's first online reactor go to every reactor of the block, per-reactor overrides,
+  online / offline switch per reactor and condition, Status OK / Missing, + Add condition, delete, Reset to the Run Plan
+  file. Writes `runPlanDashboardState.doeData.rows` with the workbook's columns (Duration, H2 NLPH = g/h ÷ 2 × 24.041,
+  Total gas, Liquid flow, LHSV, H2/Naphtha or GoR, Check, Catalyst). Edited conditions stay when the workbook is loaded
+  again (`run_plan.js processFile` → `ILSDoe.onFileLoaded`).
+- **DOE auto-fill from the operating data** (`backend/services/doe_infer.py`, `POST /api/doe/infer`): conditions per block
+  from 10i1/10i2 TIC02 / PIC01 and the reactor flows 01i14FIC0r, 10i1/10i2FIC0k, 02i2FIC0r (damaged values scaled back,
+  noise of unfed reactors ignored, blips / ramps / pauses handled). On Online Analysis (switch on the DOE tab, localStorage
+  `ils_doe_autofill`) conditions the DOE lacks are added (flows unchanged since the previous condition keep its DOE
+  values), blank values filled, T / P differences reported; Undo and "Turn auto-fill off" in the green note; the Online
+  table's Condition column updates. Run 19: conditions 1–5 found within one line of the hand-made DOE, condition 7
+  (490 °C from 26.11 09:20) added; Reforming calculation still without ERROR cells.
+- **Caution box**: Next (or the menu's Offline entry) on the Run Plan page with an incomplete DOE asks: Fill the DOE /
+  Continue without the DOE / Cancel.
+- Guide steps for the DOE editor and the Folder button; Developer Guide §5.8 (formulas and rules), changeable values,
+  user documentation §6.2. Tests: `tests/test_doe_infer.py`, sync / merge tests extended (81 tests).
+
 ## 6.13.0 (2026-12-01) — Isomerization yields with the carbon balance; developer guide; final documentation
 - **Calculation fix (Isomerization / General_MB yield table):** the Base table set `Naphtha_in = Carbon_out/(Carbon/100)`
   with `Carbon_out = Naphtha_out·Carbon/100`, i.e. Naphtha_in = Naphtha_out, so wof% = wt% and H2_Consumption = 0 for

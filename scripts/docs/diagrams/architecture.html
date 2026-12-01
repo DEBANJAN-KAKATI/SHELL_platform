@@ -15,17 +15,17 @@ h2{margin:0 0 14px;font-size:22px}
 <h2>ILS Dashboard — system architecture</h2>
 <div class="layer"><h3>1 · Browser (frontend/, vanilla JS, no build step) — state in sessionStorage of one tab</h3><div class="row">
 <div class="box all"><b>navigation.js</b>nav, Run Number, process badge (window.ILSProcess), guide.js, data_sync.js, export_complete.js</div>
-<div class="box all"><b>run_plan.html / run_plan.js</b>Feed · Plan · DOE · Pre-run</div>
+<div class="box all"><b>run_plan.html / run_plan.js · doe_editor.js</b>Feed · Plan · DOE (editor, auto-fill) · Pre-run</div>
 <div class="box all"><b>index.html / dashboard.js</b>Offline DHA Table-1/2/3</div>
-<div class="box all"><b>online_analysis.js</b>GC + operating export table</div>
+<div class="box all"><b>online_analysis.js · online_merge.js</b>GC + operating export table; folders of exports merged</div>
 <div class="box all"><b>calculation_table.js</b>Base · Yield tables</div>
 <div class="box all"><b>custom_table.js · plots.js · plot_dashboard · history · run_data</b></div>
 <div class="box mb"><b>General_MB</b>online_liquid.js · zmb.js · mass_balance.js · mb_core.js</div>
-<div class="box ref"><b>Reforming</b>reforming_reactors.js · reforming_offline.js · reforming_carbon_table.js · reforming_reactor_tab.js · reforming_online_merge.js</div>
+<div class="box ref"><b>Reforming</b>reforming_reactors.js · reforming_offline.js · reforming_carbon_table.js · reforming_reactor_tab.js</div>
 </div></div>
 <div class="arrow">▲ JSON over HTTP (fetch)  ▼</div>
 <div class="layer"><h3>2 · Flask API (app.py → blueprints)</h3><div class="row">
-<div class="box all"><b>backend/routes/api.py  /api/*</b>run plan, DHA, online, units, mass balance, base, yield, custom table, export, sync</div>
+<div class="box all"><b>backend/routes/api.py  /api/*</b>run plan, DHA, online, merge-online, doe/infer, units, mass balance, base, yield, custom table, export, sync</div>
 <div class="box all"><b>historian_api.py  /api/historian/*</b></div>
 <div class="box all"><b>run_data_api.py  /api/run-data/*</b></div>
 <div class="box ref"><b>backend/reforming/routes.py  /api/reforming/*</b>process, operating data/table, reactor-calc, merge-operating, sync</div>
@@ -38,7 +38,7 @@ h2{margin:0 0 14px;font-size:22px}
 <div class="box iso"><b>Isomerization calculations</b>calculation_table_service.py (Base) · calculations/yield_table.py · <u>isomerization_reference.py</u></div>
 <div class="box mb"><b>General_MB</b>online_analysis_service.py · <u>online_units.py</u> · <u>mass_balance.py</u></div>
 <div class="box ref"><b>Reforming</b>dha_loader.py · unknowns.py · service.py · operating.py · operating_merge.py · <u>reactor_calc.py</u></div>
-<div class="box all"><b>Shared</b>custom_table_service.py · excel_export_service.py · historian.py · run_data.py · sync_source.py · dialog_service.py</div>
+<div class="box all"><b>Shared</b>custom_table_service.py · excel_export_service.py · historian.py · run_data.py · sync_source.py · <u>doe_infer.py</u> · dialog_service.py</div>
 </div></div>
 <div class="arrow">▼ reads / writes</div>
 <div class="layer"><h3>4 · Files (local disk, OneDrive-synced folders)</h3><div class="row">
@@ -48,7 +48,7 @@ h2{margin:0 0 14px;font-size:22px}
 <div class="box all"><b>RunData/*.json.gz</b>saved runs</div>
 <div class="box all"><b>Historian/Run_n.sqlite</b>run history</div>
 <div class="box all"><b>config/*.json</b>settings, sync folders</div>
-<div class="box ref"><b>data/operating_merged/</b>merged exports</div>
+<div class="box all"><b>data/operating_merged/</b>merged exports</div>
 </div></div>
 <div class="legend"><span><i class="k" style="background:#0e2841"></i>all processes</span><span><i class="k" style="background:#2b6cb0"></i>Isomerization (also used by General_MB)</span><span><i class="k" style="background:#2f855a"></i>General_MB only</span><span><i class="k" style="background:#c05621"></i>Reforming only</span><span>underlined = holds formulas / reference values</span></div>
 </div></body></html>

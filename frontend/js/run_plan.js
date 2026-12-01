@@ -532,6 +532,8 @@ async function processFile(path) {
             plan_count: planData.rows.length,
         };
         updateDoeImportStatus();
+        // 6.14.0: conditions edited / added in the DOE editor stay when the workbook is loaded again
+        window.ILSDoe?.onFileLoaded?.();
 
         updateKpis(summary);
         updateReactorFilterOptions(summary.reactors);

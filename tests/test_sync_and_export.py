@@ -14,6 +14,9 @@ from backend.services import sync_source
 from backend.services.excel_export_service import build_workbook, decode_image
 
 
+EXPORT = "Date/Time\tSampled_reactor\tGC Date/Time\n19.11.2026 00:56:50\t1\t19.11.2026 01:10:00\n"
+
+
 @pytest.fixture()
 def synced(tmp_path, monkeypatch):
     monkeypatch.setattr(sync_source, "CONFIG_FILE", tmp_path / "sync_sources.json")
@@ -21,8 +24,9 @@ def synced(tmp_path, monkeypatch):
     (folder / "DHA").mkdir(parents=True)
     for name in ("R42_C1_S1_001.XLS", "R42_C1_S1_002.xls", "~$open.xls"):
         (folder / "DHA" / name).write_bytes(b"x")
-    (folder / "Result_R42.txt").write_text("a\tb\n", encoding="utf-8")
-    (folder / "ZMB_blank_R42.txt").write_text("a\tb\n", encoding="utf-8")
+    (folder / "Result_R42.txt").write_text(EXPORT, encoding="utf-8")
+    (folder / "ZMB_blank_R42.txt").write_text(EXPORT, encoding="utf-8")
+    (folder / "notes.txt").write_text("not an export\n", encoding="utf-8")
     (folder / "RunPlan_R42.xlsx").write_bytes(b"x")
     (folder / "notes.xlsx").write_bytes(b"x")
     return folder
@@ -42,8 +46,9 @@ def test_sync_status_finds_every_item(synced):
     assert status["zmb_file"].endswith("ZMB_blank_R42.txt")
     assert status["run_plan_file"].endswith("RunPlan_R42.xlsx")
     assert all(status[k] for k in ("dha_signature", "online_signature", "zmb_signature", "run_plan_signature"))
-    # Isomerization has no ZMB page; its folder is saved separately
-    assert sync_source.sync_status("isomerization")["found"] is False
+    # Isomerization has no ZMB page; without its own folder it uses the General_MB one (6.14.0)
+    iso = sync_source.sync_status("isomerization")
+    assert iso["found"] is True and iso["shared_from"] == "general_mb" and iso["zmb_file"] == ""
 
 
 def test_signature_changes_with_new_files(synced):
@@ -52,12 +57,38 @@ def test_signature_changes_with_new_files(synced):
     assert before["zmb_file"] == ""
     (synced / "DHA" / "R42_C1_S1_003.XLS").write_bytes(b"xy")
     newer = synced / "Result_R42_b.txt"
-    newer.write_text("a\n", encoding="utf-8")
+    newer.write_text(EXPORT, encoding="utf-8")
     later = time.time() + 5
     os.utime(newer, (later, later))
     after = sync_source.sync_status("isomerization")
     assert after["dha_count"] == 3 and after["dha_signature"] != before["dha_signature"]
-    assert after["online_file"].endswith("Result_R42_b.txt")
+    # two exports: the folder is given (the Online page merges them), the signature covers both
+    assert after["online_file"] == str(synced) and after["online_count"] == 2
+    assert after["online_signature"] != before["online_signature"]
+
+
+def test_items_in_sub_folders_and_run_plan_by_its_sheets(tmp_path, monkeypatch):
+    """6.14.0: 'Nothing to load' — the Run Plan and the exports sat in sub-folders, the Run Plan had another name."""
+    monkeypatch.setattr(sync_source, "CONFIG_FILE", tmp_path / "sync_sources.json")
+    root = tmp_path / "Shared"
+    for sub in ("Run 20/Run plan", "Run 20/Online data", "Run 20/DHA"):
+        (root / sub).mkdir(parents=True)
+    (root / "Run 20/DHA/R20_C1_S1_001.XLS").write_bytes(b"x")
+    plan = openpyxl.Workbook()
+    plan.active.title = "Plan"
+    plan.create_sheet("DOE")
+    plan.create_sheet("Feed")
+    plan.save(root / "Run 20/Run plan/Catalyst screening test.xlsx")
+    other = openpyxl.Workbook()
+    other.save(root / "Run 20/Run plan/Notes.xlsx")
+    for name in ("Result_1.txt", "Result_2.txt"):
+        (root / "Run 20/Online data" / name).write_text(EXPORT, encoding="utf-8")
+    (root / "Run 20/Online data/readme.txt").write_text("x", encoding="utf-8")
+    sync_source.save_folder("isomerization", str(root))
+    status = sync_source.sync_status("isomerization")
+    assert status["run_plan_file"].endswith("Catalyst screening test.xlsx")
+    assert status["online_file"].endswith("Online data") and status["online_count"] == 2
+    assert status["dha_folder"].endswith("DHA") and status["dha_count"] == 1
 
 
 def test_sync_rejects_unknown_process_and_missing_folder(synced):

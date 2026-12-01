@@ -439,6 +439,46 @@ def sync_source_save():
         return jsonify({"found": False, "error": str(e), "message": str(e)}), 400
 
 
+@api.post("/merge-online")
+def merge_online():
+    """6.14.0: Online Analysis of every process — every GC / operating export (.txt) of a folder (or its sub-folder with
+    the most exports), or a ';'-separated list of files, merged into one .txt (data/operating_merged/…): one line per
+    record, the readable copy of duplicates, sorted by GC Date/Time (same rules as the Reforming merge). Body: {source}."""
+    from backend.reforming.operating_merge import merge_to_file
+
+    source = (request.get_json(silent=True) or {}).get("source")
+    try:
+        result = merge_to_file(source)
+        return jsonify({"path": result["report"]["merged_file"], "report": result["report"]})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@api.post("/doe/infer")
+def doe_infer():
+    """6.14.0: DOE conditions read from the operating data (temperature, pressure, flows per block and reactor), used to
+    fill the DOE (backend/services/doe_infer.py). Body: {source} = the .txt, a folder of exports or a ';' list."""
+    from backend.services.doe_infer import infer_from_source
+
+    source = (request.get_json(silent=True) or {}).get("source")
+    try:
+        return jsonify(infer_from_source(source))
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@api.post("/browse-online-folder")
+def browse_online_folder():
+    from backend.services.dialog_service import browse_directory_dialog
+
+    initial = (request.get_json(silent=True) or {}).get("initial_directory") or ""
+    try:
+        selected, cancelled = browse_directory_dialog(initial_dir=initial, title="Select the folder with the GC / operating exports (.txt)")
+        return jsonify({"path": selected, "cancelled": cancelled})
+    except Exception as e:
+        return jsonify({"error": "Native folder browser is unavailable. Enter the folder path manually.", "details": str(e)}), 503
+
+
 @api.post("/export-xlsx")
 def export_xlsx():
     """Multi-sheet Excel export (Yield Table + Online Analysis tab)."""

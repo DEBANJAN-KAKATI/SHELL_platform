@@ -49,46 +49,8 @@ def _detect_folder():
     return None
 
 
-def _xls_files(folder):
-    # .xls / .XLS (Windows matches either; Linux / Docker only the exact case)
-    return [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == ".xls" and not p.name.startswith("~$")]
-
-
-def _dha_folder(folder):
-    """The folder itself if it holds .XLS files, else the sub-folder with the most."""
-    best, count = folder, len(_xls_files(folder))
-    if count:
-        return best
-    for child in sorted(p for p in folder.iterdir() if p.is_dir()):
-        n = len(_xls_files(child))
-        if n > count:
-            best, count = child, n
-    return best
-
-
-def _txt_files(folder):
-    return [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == ".txt"]
-
-
-def _operating_source(folder):
-    """6.12.0: the folder holding the operating exports (.txt): the synced folder itself, else its sub-folder with the
-    most .txt files. The Online Analysis page merges every export in it (backend/reforming/operating_merge.py), so a
-    new export from the server is picked up without copy-pasting it into one file."""
-    if _txt_files(folder):
-        return folder
-    best, count = None, 0
-    for child in sorted(p for p in folder.iterdir() if p.is_dir()):
-        n = len(_txt_files(child))
-        if n > count:
-            best, count = child, n
-    return best
-
-
-def _run_plan_file(folder):
-    """Newest RunPlan*.xlsx in the folder (6.10.0: the Run Plan page can load it from the synced folder)."""
-    files = [p for p in folder.iterdir() if p.is_file() and not p.name.startswith("~$")
-             and p.suffix.lower() in (".xlsx", ".xlsm") and re.search(r"run[\s_-]*plan", p.stem, re.IGNORECASE)]
-    return max(files, key=lambda p: p.stat().st_mtime) if files else None
+# 6.14.0: the files are searched in sub-folders too (shared helpers of the Isomerization / General_MB sync)
+from backend.services.sync_source import _dha_folder, _xls_files, export_folder, run_plan_file as _run_plan_file  # noqa: E402
 
 
 def _stamp(path):
@@ -118,8 +80,7 @@ def sync_status():
     dha_folder = _dha_folder(folder)
     dha_files = sorted(_xls_files(dha_folder), key=lambda p: p.name)
     latest = dha_files[-1] if dha_files else None  # file names start with UID + injection time
-    operating = _operating_source(folder)
-    texts = sorted(_txt_files(operating), key=lambda p: p.name) if operating else []
+    operating, texts = export_folder(folder)   # the folder holding the most exports: all of them are merged
     newest = max(texts, key=lambda p: p.stat().st_mtime) if texts else None
     status.update({
         "found": True,
@@ -139,4 +100,10 @@ def sync_status():
         "run_plan_modified": _stamp(run_plan) if run_plan else "",
         "run_plan_signature": _signature([run_plan]) if run_plan else "",
     })
+    status["looked_for"] = {
+        "run_plan": "a Run Plan (.xlsx named RunPlan…, or any .xlsx with the sheets Plan and DOE)",
+        "operating": "operating exports (.txt with Date/Time and GC Date/Time columns)", "dha": "DHA reports (.XLS)"}
+    status["looked_for"] = {
+        "run_plan": "a Run Plan (.xlsx named RunPlan…, or any .xlsx with the sheets Plan and DOE)",
+        "operating": "operating exports (.txt with a Date/Time column)", "dha": "DHA reports (.XLS)"}
     return status
