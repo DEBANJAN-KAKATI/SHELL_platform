@@ -36,7 +36,7 @@ const c = [];
 c.push(new Paragraph({ spacing: { before: 2400, after: 200 }, children: [new TextRun({ text: 'ILS DASHBOARD', bold: true, size: 56, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'User and Technical Documentation', size: 36, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 600 }, children: [new TextRun({ text: 'Digital data integration and visualisation platform for HTE catalyst testing', size: 24, color: GREY })] }));
-c.push(p([b('Version: '), r('6.14.1 (December 2026)')]));
+c.push(p([b('Version: '), r('6.14.3 (December 2026)')]));
 c.push(p([b('Prepared by: '), r('Debanjan Kakati, Digitalization Intern (Practice School – II, BITS Pilani, Goa Campus)')]));
 c.push(p([b('Mentor: '), r('Sankar Sasmal'), r('     '), b('Line manager: '), r('Shamayita Kanungo')]));
 c.push(gap());
@@ -75,7 +75,7 @@ c.push(h2('3.1 Starting the dashboard'));
 c.push(num('Open the dashboard folder and double-click run_dashboard.bat.', 'n1'));
 c.push(num('The launcher uses an existing Python environment if one works; otherwise it uses an installed Python, and only if none exists it downloads a private copy.', 'n1'));
 c.push(num('Packages are installed only the first time or after the requirements change. If the network blocks downloads, place a "wheels" folder with the packages next to the launcher; installation then works offline.', 'n1'));
-c.push(num('The browser opens the dashboard. The menu bar shows the version (for example v6.14.1) on the right.', 'n1'));
+c.push(num('The browser opens the dashboard. The menu bar shows the version (for example v6.14.3) on the right.', 'n1'));
 c.push(h2('3.2 Good to know'));
 c.push(bul('If the default port is busy, the launcher uses the next free port and prints the address.'));
 c.push(bul('If a dashboard from the same folder is already running, the launcher opens it instead of starting a second one. After an update, close the old dashboard window first.'));
@@ -117,10 +117,11 @@ c.push(table([['Sheet', 'Content', 'Checks in the dashboard'],
   ['Plan', 'Run identification, objective, feed reference and the catalyst loading plan per reactor, including the role of each reactor (catalyst, inert, not used)', 'Active reactors counted from the roles'],
   ['DOE', 'Test conditions per reactor block and reactor: start and end, duration, temperature, pressure, space velocity and feed flows; the pre-run programme (Step 0)', 'Only filled conditions are shown; dates drive condition assignment and time on stream'],
   ['Feed', 'Four tables: feed properties, liquid composition, group-type summary and gas composition, plus gas feed settings', 'Totals checked to 100 %; empty rows hidden']], [1300, 4826, 2900]));
+c.push(p('The Feed tab shows the feed identity (sample ID, description, blend basis) on one line and the numeric properties (density, carbon, hydrogen, molecular weight …) in one strip. The liquid composition, the group-type summary (with a stacked bar) and the gas feed follow; a table without values in the Run Plan is shown as a single line. "Show empty rows" shows the full template.'));
 c.push(h2('6.1 Pre-run'));
 c.push(p('The pre-run (for example drying, reduction and feed cut-in) is entered step by step in the DOE sheet: phase, gas, start and target temperature, ramp rate, hold time and pressure. The template calculates start and end times per block and draws a temperature and pressure profile. The Pre-run tab of the dashboard shows the same table and one chart per reactor block. The feed cut-in time becomes the start of time on stream.'));
 c.push(h2('6.2 DOE editor and DOE from the operating data'));
-c.push(p('The DOE tab has an editor, so a new condition does not have to be typed in Excel first. There is one table per reactor block (Block-1 = R1–R4, Block-2 = R5–R8), with one group of rows per condition and one row per reactor. Fill Start, End, temperature, pressure, H2 flow, naphtha / liquid flow and N2 dilution flow once in the first online reactor of the block: every reactor of the block takes the same values. A value typed in another reactor is for that reactor only (orange). For General_MB the H2 column is a Catalyst drop-down with the catalysts of the Plan. Every reactor has a Comment, which goes into the DOE remarks. A required field left blank is outlined red; the condition that is still running may stay without an end. The switch on the right takes a reactor offline for that condition. "+ Add condition" continues a block from the end of the previous condition; "+ More fields" shows optional columns (space velocity, gas/oil or H2/naphtha ratio, total gas, catalyst) or adds a field you name yourself. The full calculated DOE table is shown under the editor on request.'));
+c.push(p('The DOE tab has an editor, so a new condition does not have to be typed in Excel first. There is one table per reactor block (Block-1 = R1–R4, Block-2 = R5–R8), with one group of rows per condition and one row per reactor. Fill Start, End, temperature, pressure, H2 flow, naphtha / liquid flow and N2 dilution flow once in the first online reactor of the block: every reactor of the block takes the same values. A value typed in another reactor is for that reactor only (orange). For General_MB the H2 column is a Catalyst drop-down with the catalysts of the Plan. Every reactor has a Comment, which goes into the DOE remarks. A required field left blank is outlined red; the condition that is still running may stay without an end. The switch on the right takes a reactor offline for that condition. "+ Add condition" continues a block from the end of the previous condition; "+ More fields" shows optional columns (space velocity, gas/oil or H2/naphtha ratio, total gas, catalyst) or adds a field you name yourself. The editor fills the width of the page with every heading centred over its column, and the Online / Offline switch stays visible on the right. The full calculated DOE table is shown under the editor on request.'));
 c.push(p('Advanced (collapsed): "Detect conditions" reads the conditions from the operating exports — temperature and pressure of each block and the flows of each reactor stay at one level during a condition — and adds the conditions the DOE does not have yet. It runs only when you press it; importing operating data never changes the DOE. Flows that did not change keep the values of the previous DOE condition; blank values of existing conditions are filled; a temperature or pressure that differs from the DOE is reported, never overwritten; Undo restores the DOE. Conditions edited in the dashboard stay when the run plan workbook is loaded again; "Reset to file" drops them.'));
 c.push(p('Leaving the Run Plan page for Offline Analysis with an incomplete DOE (Next or the menu) opens a caution box: fill the DOE, continue without it, or cancel.'));
 c.push(h2('6.3 What the run plan must contain for a mass balance'));
@@ -427,7 +428,7 @@ c.push(table([['Version', 'Period', 'Main content'],
   ['6.11', 'November 2026', 'Reforming reactor calculations as the reference workbook; full-run fixes, data checks'],
   ['6.12', 'November 2026', 'Reforming: several operating exports merged automatically; details shown on request'],
   ['6.13', 'December 2026', 'Isomerization yield table with the carbon balance of the reference workbook (conversions, selectivities, flows); Developer Guide'],
-  ['6.14', 'December 2026', 'DOE editor on the Run Plan page (comments, optional and own fields, General_MB catalyst), conditions from the operating data on request, caution box; sync finds files in sub-folders; exports merged for every process; cleaner Feed tab']], [1500, 2000, 5526]));
+  ['6.14', 'December 2026', 'DOE editor on the Run Plan page (comments, optional and own fields, General_MB catalyst), conditions from the operating data on request, caution box; sync finds files in sub-folders; exports merged for every process; cleaner Feed tab; aligned DOE editor and Liquid tab']], [1500, 2000, 5526]));
 c.push(h1('Glossary'));
 c.push(table([['Term', 'Meaning'],
   ['Bypass line', 'Gas analysis of the feed gas taken around the reactors (reactor 0)'],
@@ -459,7 +460,7 @@ const doc = new Document({
     { reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] },
     ...['num', 'n1', 'n2', 'n3'].map(ref => ({ reference: ref, levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 300 } } } }] }))] },
   sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1440, bottom: 1300, left: 1440, right: 1440 } } },
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · User and Technical Documentation · v6.14.1', size: 16, color: GREY })] })] }) },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · User and Technical Documentation · v6.14.3', size: 16, color: GREY })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 18, color: GREY })] })] }) },
     children: c }]
 });

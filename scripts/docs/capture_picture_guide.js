@@ -12,7 +12,7 @@ const EXPORT_ISO = R + '/tests/fixtures/online/R3-C2-S1_9-06-23.txt';
 const BLUR = `tbody td, .kpi b, #runNumberDisplay, #runNumberInput, #processDisplay + x, #runPlanFile, #onlineFile, #zmbFile, #folder, #reactorFolder,
   #onlineSummary, #zmbSummary, .online-table thead th span, .mb-grp, .liq-feed-pill, .online-mb-card dl, .online-mb-cond-head, .online-mb-cond-window,
   canvas, #runMetadata, #liqFeedCarbon, #liqCutInNote, #liqAllCarbon, #onlineUnitsSummary, #onlineDateBadge, #zmbDateBadge, .mb-filter-menu label, .filter-menu label, #onlineFlowNote, #onlineUnitsBasis, #runPlanKpis b, #doeImportStatus, #plotMbComp, #plotMbRef, #plotYSelect, #plotXSelect, #kpiPlotX, #kpiPlotY, #plotChartTitle, #plotEyebrow, #plotLegend, #conditionLegend,
-  #liqSampleTabs, #liqSampleName, #liqAllStart, #liqAllEnd, #zmbApplyStart, #zmbApplyEnd, .liq-check-miss, #mbCompSummary, #mbReactorSummary, #feedSummary, #doeSummary,
+  #liqSampleTabs, #liqSampleName, #liqAllStart, #liqAllEnd, #zmbApplyStart, #zmbApplyEnd, .liq-check-miss, #mbCompSummary, #mbReactorSummary, #feedSummary, #doeSummary, #doeEditor input, #doeEditor select, .doe-ed-sum, .doe-block-head small, .rp-feed-head, .rp-table td,
   #prerunTotals, #planObjectiveBanner p, .zmb-verified tbody, #calcFeedStrip .calc-feed-value, #savedRunSelect, .plot-dashboard-card img, #boardGrid img,
   .rf-sync-text, #rfMergeReport div, #rfMergeReport li, #rfMergeReport td, #reformingReactorInfo, #reformingReactorChecks, #reformingReactorTitle, #reformingReactorSelect, thead th small, #status, .kpi strong, .card .value
   { filter: blur(5px) !important; }`;
@@ -70,7 +70,8 @@ const results = [];
   await runPlan('isomerization', RP_ISO);
   await shot('iso_runplan', 'iso', 'Run Plan', 'Enter the Run Number, keep the Isomerization tab, load the Run Plan workbook and check its tabs.', { fromTop: true, maxH: 1300 });
   await page.click('#tabDoe'); await wait(500);
-  await shot('iso_doe', 'iso', 'Run Plan → DOE', 'The test conditions; their start and end define the condition of every analysis.', { only: ['#tabDoe', '#doeReactorFilter'] });
+  await page.addStyleTag({ content: '.ils-guide-dock{display:none!important}' });   // the Next button would cover the Online switch
+  await shot('iso_doe', 'iso', 'Run Plan → DOE', 'The DOE editor: one table per reactor block; type a condition once in the first reactor of the block.', { only: ['#tabDoe', '#doeEditor', '.doe-add', '.doe-toggle', '#doeMoreBtn', '#doeAdvBtn'], maxH: 1200 });
   await page.goto(B + '/frontend/index.html'); await wait(1200);
   await shot('iso_offline', 'iso', 'Analysis → Offline', 'Process the folder of offline DHA reports; the tables fill below.', { fromTop: true, maxH: 1100 });
   await page.goto(B + '/frontend/online_analysis.html'); await wait(1000);

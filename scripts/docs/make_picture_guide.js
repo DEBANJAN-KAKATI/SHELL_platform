@@ -55,7 +55,7 @@ function step(id, whatToDo) {
 c.push(new Paragraph({ spacing: { before: 2400, after: 200 }, children: [new TextRun({ text: 'ILS DASHBOARD', bold: true, size: 56, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: 'Step-by-step picture guide', size: 36, color: NAVY })] }));
 c.push(new Paragraph({ spacing: { after: 600 }, children: [new TextRun({ text: 'For first-time users: what every button does, process by process', size: 24, color: GREY })] }));
-c.push(p([b('Version: '), new TextRun('6.13.0 (December 2026)')]));
+c.push(p([b('Version: '), new TextRun('6.14.3 (December 2026)')]));
 c.push(p([b('Companion to: '), new TextRun('ILS Dashboard – User and Technical Documentation (formulas in its Section 11) and the ILS Developer Guide')]));
 c.push(new Paragraph({ spacing: { after: 200 }, children: [] }));
 c.push(note('Confidentiality: all data in the screenshots (run numbers, file names, values, component names, plots) is blurred on purpose. The pictures show where the controls are and what they do, not results.'));
@@ -82,7 +82,7 @@ step('runs', 'Choose a saved run and click Load Run, or click Start Fresh for a 
 // ---------- Part B Isomerization
 c.push(h1('Part B · Isomerization'));
 step('iso_runplan', 'Type the Run Number, keep Isomerization, choose the Run Plan workbook with Browse and click Load Run Plan. Check the Feed, Plan, DOE and Pre-run tabs.');
-step('iso_doe', 'Check that every condition has a start and an end (or a duration): all later pages use these windows.');
+step('iso_doe', 'Check the conditions in the DOE editor: every reactor of a block takes what is typed in its first row; a value in another row is for that reactor only (orange); a red outline marks a required value that is missing; the switch on the right takes a reactor offline; add a condition with + Add condition, extra columns with + More fields. All later pages use these condition windows.');
 step('iso_offline', 'Choose the folder of DHA reports and click Process files. Use the tabs to see the three tables; optionally load the Reactor Map.');
 step('iso_online', 'Choose the online export and click Import file. Check the Condition column and the record count.');
 step('iso_calc', 'Open the Base table and the Yield table (wof% with the carbon balance of the reference workbook, gas, C5+, H2 consumption, conversions and selectivities). Press Sync after importing new online data.');
@@ -120,7 +120,7 @@ const doc = new Document({
       { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: 'Arial', size: 25, bold: true, color: NAVY }, paragraph: { spacing: { before: 320, after: 100 }, keepNext: true, outlineLevel: 1 } }] },
   numbering: { config: [{ reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 540, hanging: 270 } } } }] }] },
   sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1300, bottom: 1200, left: 1440, right: 1440 } } },
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · Step-by-step picture guide · v6.13.0', size: 16, color: GREY })] })] }) },
+    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: 'ILS Dashboard · Step-by-step picture guide · v6.14.3', size: 16, color: GREY })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 18, color: GREY })] })] }) },
     children: c }]
 });

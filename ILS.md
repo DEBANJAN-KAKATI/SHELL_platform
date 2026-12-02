@@ -79,11 +79,11 @@ General_MB.
   `images` [{title, data_url}], `subheader` = second header row). Reforming: last tab **Final Raw_Data** (6.10.3) = the
   rows of Export Complete CSV, built by `ILSReformingReactors.completeTable` (also used by the CSV).
 - `scripts/` — `ValveOpening.py`, `build_static_snapshot.py`, `run_plan_examples/` (template builders, `add_molecular_weights.py`).
-- `documentation/` — `ILS_Developer_Guide.md/.docx/.pdf` (6.13.0: architecture, every formula with its workbook cell,
+- `documentation/` — `ILS_Developer_Guide.md/.docx/.pdf` (6.13.0, updated to 6.14.3: architecture, every formula with its workbook cell,
   every changeable value, recipes; `scripts/docs/make_developer_guide.py`, diagrams `scripts/docs/diagrams/` →
   `documentation/img/`), `ILS_Dashboard_Documentation.docx` (user + technical documentation with a formula reference of every
-  calculation as equations, Section 10; no confidential data, v6.9.10; built by a docx-js script),
-  `ILS_Dashboard_Picture_Guide.docx` (screenshots with numbered markers per process, data blurred, v6.9.11),
+  calculation as equations, Section 10; no confidential data, v6.14.3; built by a docx-js script),
+  `ILS_Dashboard_Picture_Guide.docx` (screenshots with numbered markers per process, data blurred, v6.14.3; DOE editor step),
   `MassBal_Workbook_Reference.md` (the MassBal Ver2.2 workbook cell by cell), older v3.4 technical notes. Build scripts in
   `scripts/docs/`.
 - Docker: `Dockerfile` + `docker-compose.yml` (gunicorn `app:app` on 0.0.0.0:5001, `data/` mounted at `/app/data`,

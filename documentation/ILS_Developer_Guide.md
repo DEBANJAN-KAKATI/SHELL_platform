@@ -1,7 +1,7 @@
 ---
 title: "ILS Dashboard — Developer Guide"
 subtitle: "System architecture, formula reference and the values you may need to change"
-version: "6.14.1"
+version: "6.14.3"
 date: "December 2026"
 ---
 
@@ -118,6 +118,7 @@ Table 4: Pairing and condition rules.
 | `backend/services/doe_infer.py` | **DOE conditions from the operating data** (6.14.0): conditions per block from the tags, used by Run Plan → DOE → Advanced → Detect conditions |
 | `backend/reforming/` | Reforming package: `dha_loader.py`, `unknowns.py` (unknown peaks → carbon number), `service.py`, `operating.py`, `operating_merge.py` (many exports → one), **`reactor_calc.py`** (reactor sheets), `sync_source.py`, `routes.py` |
 | `features/data_integrity/` | removable plug-in: statistics and MAD outlier flags |
+| `frontend/js/run_plan.js` `renderFeedTemplate` | Feed tab (6.14.1): identity line of the text properties, one strip of numeric properties, tables without values as one-line cards, group-type stacked bar |
 | `frontend/js/` | one script per page + shared helpers (`navigation.js`, `guide.js`, `data_sync.js`, `export_complete.js`, `mb_core.js`, `online_merge.js` (folder of exports → merged import, every process), `doe_editor.js` (DOE editor, Detect conditions, caution box), `reforming_*.js`) |
 | `scripts/docs/` | builders of the user documentation, the picture guide and this guide |
 | `tests/` | pytest suite and the reference fixtures |
@@ -244,7 +245,7 @@ $$\text{Duration} = t_{end}-t_{start}\qquad H_2\,[\text{NLPH}] = \frac{\dot m_{H
 
 $$\text{Total gas} = H_2\,[\text{NLPH}] + N_2\qquad \text{LHSV} = \frac{\dot m_{liq}}{\rho_{feed}V_{cat}}\qquad \frac{H_2}{N}\Big|_{mol} = \frac{\dot m_{H_2}/2}{\dot m_{liq}/MW_{feed}}\qquad \text{GoR} = \frac{\text{Total gas}}{\dot m_{liq}/\rho_{feed}}$$
 
-A typed space velocity, ratio or total gas replaces the calculated value. Check = OK, or "Missing: …" (Start, T, P, liquid, H2 except General_MB, N2 except General_MB; End except for the last condition of a block, which may run open); in the editor such cells are outlined red. Conditions the Run Plan file also has are replaced by the file when it is loaded again unless they were edited here; detected conditions are always replaced by the file.
+A typed space velocity, ratio or total gas replaces the calculated value. Layout (6.14.2 / 6.14.3): the page's global table rules (`dashboard.css`: `td` right-aligned, `table{min-width:1450px}`, alignment by column position) would misalign the editor, whose first row per condition has an extra rowspan "Cond." cell; every editor cell is therefore aligned explicitly (`#doeEditor .doe-ed-table td` centred, comments left), the table fills the card (`width:100%; min-width:0`), inputs fill their columns with minimum widths, and the Online/Offline column is sticky on the right. The calculated DOE table below the editor is collapsed (`ils_doe_matrix_open`). Check = OK, or "Missing: …" (Start, T, P, liquid, H2 except General_MB, N2 except General_MB; End except for the last condition of a block, which may run open); in the editor such cells are outlined red. Conditions the Run Plan file also has are replaced by the file when it is loaded again unless they were edited here; detected conditions are always replaced by the file.
 
 **Conditions from the operating data** (`doe_infer.infer_conditions`). Tags per block: temperature `10i1TIC02` / `10i2TIC02`, pressure `10i1PIC01` / `10i2PIC01`; per reactor r: gas feed `01i14FIC0r` (NmL/h), N2 dilution `10i1FIC0k` / `10i2FIC0k` (NmL/h, k = position in the block), liquid `02i2FIC0r` (g/h). Steps:
 
