@@ -1,3 +1,11 @@
+## 6.14.2 (2026-12-02) — alignment fixes
+- **DOE editor:** headings sit over their columns and R1 (the first row of a condition) is aligned like R2–R8 — the page's
+  global table rules right-align / centre cells by position, and the rowspan "Cond." cell shifted the first row; every
+  editor cell is now set explicitly. The editor has the card's margins; the table no longer stretches its columns; the
+  Catalyst drop-down shows the full name.
+- **Online → Liquid:** text and date columns left-aligned like their headings, numbers right-aligned; headings wrap and the
+  date boxes are narrower, so the table fits a 1366 px screen ("Ready for" no longer cut off).
+
 ## 6.14.1 (2026-12-02) — DOE editor: comments, optional fields, detection on request; cleaner Feed tab
 - **DOE editor:** the Status column is replaced by a **Comment** per reactor (written to the DOE "Remarks"); a required
   field left blank is outlined red instead (the summary counts them; the caution box still lists them).
