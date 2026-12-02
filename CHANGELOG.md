@@ -1,3 +1,9 @@
+## 6.14.3 (2026-12-02) — DOE editor fills the width
+- The editor table stretches over the whole card again (no empty space on wide screens) and its boxes fill their columns;
+  every heading is centred over its column, with the values centred under it (comments left-aligned). The global
+  1450 px minimum table width no longer applies to the editor, so it also fits a 1366 px screen; the Comment column grows
+  with the screen.
+
 ## 6.14.2 (2026-12-02) — alignment fixes
 - **DOE editor:** headings sit over their columns and R1 (the first row of a condition) is aligned like R2–R8 — the page's
   global table rules right-align / centre cells by position, and the rowspan "Cond." cell shifted the first row; every
