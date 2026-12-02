@@ -460,15 +460,14 @@
 .doe-block{margin-top:14px}.doe-block-head{display:flex;gap:10px;align-items:center;margin:0 0 6px}.doe-block-head b{font-size:13.5px;color:var(--c-ink,#071a2d)}
 .doe-block-head small{color:#6f746f}.doe-block-head .btn{margin-left:auto}
 .doe-ed-wrap{overflow-x:auto;border:1px solid #e7ddcb;border-radius:8px}
-.doe-ed-table{border-collapse:collapse;width:max-content;min-width:0;font-size:12px}
+.doe-ed-table{border-collapse:collapse;width:100%;min-width:0;font-size:12px}
 /* the page's global table rules right-align / centre cells by position (the rowspan cell shifts them): set every cell */
-#doeEditor .doe-ed-table th,#doeEditor .doe-ed-table td{text-align:left!important;vertical-align:middle;position:static}
-#doeEditor .doe-ed-table td.cond,#doeEditor .doe-ed-table td.doe-toggle-cell,#doeEditor .doe-ed-table th:first-child,#doeEditor .doe-ed-table th:last-child{text-align:center!important}
-#doeEditor .doe-ed-table td.doe-reactor{padding-left:10px;min-width:96px}
+#doeEditor .doe-ed-table th,#doeEditor .doe-ed-table td{text-align:center!important;vertical-align:middle;position:static}
+#doeEditor .doe-ed-table td.doe-reactor{min-width:96px}
 .doe-ed-table th{background:#f4ecdd;color:#344253;padding:7px 6px;text-align:left;font-weight:700;font-size:11px;letter-spacing:.02em;white-space:nowrap;border-bottom:1px solid #e0d4bf}
 .doe-ed-table td{padding:3px 4px;border-bottom:1px solid #f0e8da;vertical-align:middle}.doe-ed-table tr.cond-first td{border-top:1px solid #d8c9b3}
-.doe-ed-table input,.doe-ed-table select{width:74px;box-sizing:border-box;padding:4px 5px;border:1px solid #e0d6c5;border-radius:4px;background:#fff;font:inherit;font-size:12px}
-.doe-ed-table input[type=datetime-local]{width:176px}.doe-ed-table input.cmt{width:190px}.doe-ed-table select{width:168px}
+.doe-ed-table input,.doe-ed-table select{width:100%;min-width:64px;box-sizing:border-box;text-align:center;padding:4px 5px;border:1px solid #e0d6c5;border-radius:4px;background:#fff;font:inherit;font-size:12px}
+.doe-ed-table input[type=datetime-local]{min-width:172px}.doe-ed-table input.cmt{min-width:clamp(150px,15vw,340px);text-align:left}.doe-ed-table select{min-width:168px;text-align:center;text-align-last:center}
 #doeEditor .doe-ed-table td:last-child{position:sticky;right:0;background:#fffaf0;box-shadow:-6px 0 8px -6px rgba(7,26,45,.15)}
 #doeEditor .doe-ed-table th:last-child{position:sticky;right:0}
 .doe-matrix-toggle{margin:4px 17px 14px}#doePanel.doe-matrix-closed .doe-matrix{display:none!important}
