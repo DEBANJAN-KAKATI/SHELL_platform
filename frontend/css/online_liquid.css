@@ -68,3 +68,13 @@
 .liq-table th:nth-child(2),.liq-table td:nth-child(2){min-width:0}
 .liq-table input.liq-date{width:200px}
 .liq-table td[data-out="status"]{white-space:nowrap}
+
+/* 6.14.2 alignment: the global table rules right-align every td — text and date columns are left-aligned like their
+   headings, numbers right-aligned; headings wrap so the table fits a laptop screen */
+.liq-table th,.liq-table td{text-align:left}
+.liq-table th.num,.liq-table td.num{text-align:right}
+.liq-table th{white-space:normal;min-width:64px}
+.liq-table input.liq-date{width:184px}
+.liq-table td[data-out="status"]{white-space:normal;min-width:150px}
+.liq-table td[data-out="status"] .liq-chip{margin:2px 4px 2px 0}
+.liq-feed-carbon span{gap:8px}
