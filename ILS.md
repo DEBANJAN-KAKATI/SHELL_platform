@@ -1,7 +1,7 @@
 # ILS — platform reference
 
 "ILS" is the name for this application: the **ILS Dashboard** (README title "DHA Data Dashboard"), version
-in `VERSION` (6.14.0). It is a local Flask web app for a pilot-plant test rig: it loads gas-chromatography DHA
+in `VERSION` (6.14.1). It is a local Flask web app for a pilot-plant test rig: it loads gas-chromatography DHA
 (Detailed Hydrocarbon Analysis) results, online process/historian data and the Run Plan workbook, joins them by
 timestamp and reactor, calculates yields, and offers plots, a printable summary dashboard and saved runs.
 **Three processes (v6.9), chosen with the process tabs on the Run Plan page:** **Isomerization** (default),
@@ -159,17 +159,22 @@ Static JS/CSS use `?v=N` cache-busters — bump them when changing a file.
   components. Totals checked to 100 ± 0.5. Earlier template layout (e.g. `RunPlan_R6-C1-S1_MassBalance.xlsx`, no tables): the gas feed is
   the "Gas composition (mol%)" block under "Gas feed" (component A, unit D, value E, down to Total), used when tbl_gas has
   no values; header rows inside the liquid range ("Component (wt%)", "Group-type summary (wt%)") are skipped.
-- **DOE editor (6.14.0)** — `frontend/js/doe_editor.js` (`window.ILSDoe`; Run Plan DOE tab + Online page), state
+- **DOE editor (6.14.0; 6.14.1)** — `frontend/js/doe_editor.js` (`window.ILSDoe`; Run Plan DOE tab only), state
   `ils_doe_editor` {run, process, conditions [{id 'Block-1|3', block, no, source file|manual|auto, touched, deleted,
-  values {start,end,T,P,h2,gas,liquid,n2,remarks}, reactors {R1: {offline, over}}, auto [fields]}], fileRows, autoSig, undo}.
-  Lead row = first online reactor of the block; untouched conditions keep the workbook rows verbatim, touched ones are
-  rebuilt (`buildRows`: Duration, H2 NLPH = g/h / 2 × 24.041, Total gas, LHSV, H2/Naphtha|GoR, Check, Catalyst).
-  `run_plan.js processFile` calls `ILSDoe.onFileLoaded()` (reconcile: file replaces untouched + auto, edits kept).
-  Caution box on Next / menu → Offline when `completeness()` fails. Auto-fill (localStorage `ils_doe_autofill` ≠ '0') on the
-  Online page every 3 s when `dhaOnlineState` changes: `/api/doe/infer` {source = merge source or online path}
-  (`backend/services/doe_infer.py`: tags in `BLOCKS`, tolerances T ±1 °C, P ±0.3, flows ±8 %, `_rescale` 10^k damage,
-  unfed reactors = p75 < ON_LEVEL, ≥ 2 lines, pause > 4 h) → `mergeDetected` (add after the last condition, flows kept
-  from the previous DOE condition when unchanged, fill blanks, report T/P differences) → `renderOnlineTable()`.
+  values {start,end,T,P,h2,gas,liquid,n2,sv,ratio,'x:<own field>'}, reactors {R1: {offline, over, comment, catalyst}},
+  auto [fields]}], fileRows, extras [visible optional keys], custom [own field names], autoSig, undo}. Lead row = first
+  online reactor of the block; `comment` (→ Remarks) and `catalyst` (General_MB main column, drop-down of the Plan
+  catalysts, '' = Plan catalyst) are per reactor. No Status column: blank required fields get class `miss`. Untouched
+  conditions keep the workbook rows verbatim, touched ones are rebuilt (`buildRows`: Duration, H2 NLPH = g/h / 2 × 24.041,
+  Total gas, LHSV, H2/Naphtha|GoR — typed sv / ratio / gas win —, Check, Catalyst, own fields as extra columns).
+  `run_plan.js processFile` calls `ILSDoe.onFileLoaded()` (reconcile: file replaces untouched + detected, edits kept).
+  Caution box on Next / menu → Offline when `completeness()` fails. **Detection only on request** (Advanced ▾ → Detect
+  conditions; no auto-fill since 6.14.1): `/api/doe/infer` {source} (`backend/services/doe_infer.py`: tags in `BLOCKS`,
+  T ±1 °C, P ±0.3, flows ±8 %, `_rescale` 10^k damage, unfed reactors = p75 < ON_LEVEL, ≥ 2 lines, pause > 4 h) →
+  `mergeDetected` (add after the last condition, flows kept from the previous DOE condition when unchanged, fill blanks,
+  report T/P differences); Undo. The calculated DOE matrix is collapsed (localStorage `ils_doe_matrix_open`).
+- Feed tab (6.14.1, `renderFeedTemplate`): identity line (text properties), one strip of numeric properties, empty tables
+  as one-line cards (`is-slim`, grid class `no-liquid`), group-type stacked bar.
 - Open item: condition assignment (Calculation table, Plots) matches DOE dates only, not per block/reactor.
 
 ## Isomerization calculations

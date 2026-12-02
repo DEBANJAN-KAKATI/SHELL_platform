@@ -7,11 +7,11 @@
     <title>Run Plan | DHA Data Dashboard</title>
     <link href="/frontend/css/dashboard.css" rel="stylesheet">
     <link href="/frontend/css/claude-theme.css" rel="stylesheet">
-    <script src="/frontend/js/navigation.js?v=25" defer></script>
-    <link href="/frontend/css/run_plan.css?v=5" rel="stylesheet">
+    <script src="/frontend/js/navigation.js?v=26" defer></script>
+    <link href="/frontend/css/run_plan.css?v=6" rel="stylesheet">
     <script src="/frontend/js/chart.umd.min.js" defer></script>
-    <script src="/frontend/js/run_plan.js?v=12" defer></script>
-    <script src="/frontend/js/doe_editor.js?v=4" defer></script>
+    <script src="/frontend/js/run_plan.js?v=14" defer></script>
+    <script src="/frontend/js/doe_editor.js?v=7" defer></script>
     <script src="/frontend/js/data_sync.js?v=2" defer></script>
 </head>
 
@@ -89,13 +89,11 @@
 
                     <!-- Universal template: properties + 4 tables (run_plan.js renderFeedTemplate) -->
                     <div class="rp-feed" id="feedTemplate" hidden>
-                        <div class="rp-props" id="feedProps"></div>
-                        <div class="rp-feed-grid">
+                        <div class="rp-feed-head" id="feedProps"></div>
+                        <div class="rp-feed-grid" id="feedGrid">
                             <section class="rp-card rp-card-liquid" id="feedLiquid"></section>
-                            <div class="rp-feed-side">
-                                <section class="rp-card" id="feedGroups"></section>
-                                <section class="rp-card" id="feedGas"></section>
-                            </div>
+                            <section class="rp-card rp-card-groups" id="feedGroups"></section>
+                            <section class="rp-card rp-card-gas" id="feedGas"></section>
                         </div>
                     </div>
 

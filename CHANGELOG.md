@@ -1,3 +1,19 @@
+## 6.14.1 (2026-12-02) — DOE editor: comments, optional fields, detection on request; cleaner Feed tab
+- **DOE editor:** the Status column is replaced by a **Comment** per reactor (written to the DOE "Remarks"); a required
+  field left blank is outlined red instead (the summary counts them; the caution box still lists them).
+- **Detection from the operating data is an Advanced feature:** collapsed under **Advanced ▾**, runs only when
+  "Detect conditions" is pressed; the automatic auto-fill and the note on Online Analysis are removed (importing operating
+  data never changes the DOE). `doe_editor.js` is no longer loaded on the Online page.
+- **General_MB:** the Total gas column of the editor is replaced by **Catalyst** — a drop-down per reactor with the Plan's
+  catalysts (default = the reactor's Plan catalyst), written to the DOE "Catalyst" column. Total gas stays available under
+  More fields (the workbook's value is kept).
+- **+ More fields:** optional columns (LHSV / WHSV, H2/Naphtha or GoR, Total gas, Catalyst / H2) — a typed value replaces the
+  calculated one — and **your own fields** (named by the user, written as extra DOE columns, removable).
+- Compact editor (fixed input widths, the Online/Offline switch stays visible); the calculated DOE table below the editor
+  is collapsed behind "Show the calculated DOE table" (localStorage `ils_doe_matrix_open`).
+- **Feed tab redesign:** feed ID, description and text properties in one identity line; the numeric properties in one
+  strip; empty tables collapse to a one-line card; group-type summary with a stacked bar and coloured rows; compact tables.
+
 ## 6.14.0 (2026-12-01) — DOE editor, DOE auto-fill, sync from sub-folders, merge for every process
 - **Fix: OneDrive sync "Nothing to load" on Run Plan and Online.** The sync only looked in the top folder and only for a
   Run Plan named "RunPlan…". Now the synced folder and 3 levels of sub-folders are searched
