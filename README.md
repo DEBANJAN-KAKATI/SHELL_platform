@@ -1,4 +1,4 @@
-# ILS Dashboard (DHA Data Dashboard) v6.14.0
+# ILS Dashboard (DHA Data Dashboard) v6.14.1
 
 Local web dashboard for the ILS multi-reactor test unit. It reads the Run Plan workbook, the offline DHA reports, the
 online GC / process export and the liquid product data, joins them by time and reactor, and calculates base and yield
@@ -67,19 +67,20 @@ export (ESTD_<name>), with spare rows for new molecules. Add them to an older Ru
 `python scripts/run_plan_examples/add_molecular_weights.py RunPlan.xlsx`. The values are used by the calculations only
 and are not shown on the Run Plan page.
 
-**DOE editor (6.14.0).** The DOE tab has an editor: one table per block (Block-1 = R1–R4, Block-2 = R5–R8), one group
-of rows per condition, one row per reactor. Type Start, End, T, P, H2 (General_MB: total gas), naphtha / liquid and N2
-once in the first online reactor of the block: every reactor of the block takes them; a value typed in another reactor is
-for that reactor only (orange). The switch on the right takes a reactor **offline** for that condition. Status = OK or
-what is missing (the running condition may stay without End). **+ Add condition** continues a block. The rows are written
-into the DOE every page uses (Duration, H2 NLPH, Total gas, LHSV, H2/Naphtha, Check calculated as in the template).
-Edits stay when the workbook is loaded again; **Reset to the Run Plan file** drops them.
-**DOE auto-fill (6.14.0, switch on the DOE tab):** when Online Analysis has operating data, the conditions are read from
-it (block temperature / pressure and reactor flows at one level; `backend/services/doe_infer.py`) and the conditions the
-DOE does not have yet are added ("from data"; flows that did not change keep the previous DOE values); blank values are
-filled; differences to the DOE are reported, never overwritten. **Detect from operating data** does the same on demand.
+**DOE editor (6.14.0; 6.14.1).** The DOE tab has an editor: one table per block (Block-1 = R1–R4, Block-2 = R5–R8), one
+group of rows per condition, one row per reactor. Type Start, End, T, P, H2 (General_MB: **Catalyst**, a drop-down of the
+Plan's catalysts per reactor), naphtha / liquid and N2 once in the first online reactor of the block: every reactor of the
+block takes them; a value typed in another reactor is for that reactor only (orange). Each reactor has a **Comment**
+(→ DOE Remarks); required fields left blank are outlined red (the running condition may stay without End). The switch on
+the right takes a reactor **offline** for that condition. **+ Add condition** continues a block; **+ More fields** shows
+optional columns (space velocity, H2/Naphtha or GoR, Total gas, Catalyst / H2; typed values replace the calculated ones)
+and fields you name yourself (extra DOE columns). The rows are written into the DOE every page uses; the calculated table
+is shown on request below the editor. Edits stay when the workbook is loaded again; **Reset to file** drops them.
+**Advanced ▾ → Detect conditions** reads the conditions from the operating exports (`backend/services/doe_infer.py`) and
+adds the ones the DOE lacks / fills blanks — only when pressed (importing operating data never changes the DOE).
 Leaving the Run Plan page for Offline Analysis (Next or menu) with an incomplete DOE opens a **caution box** (fill the DOE /
-continue / cancel).
+continue / cancel). **Feed tab (6.14.1):** identity line (ID, description, basis), one strip of numeric properties, empty
+tables as one-line cards, group-type summary with a stacked bar.
 
 For a mass balance the Run Plan needs: DOE conditions with condition number, block, reactor, start and end (or duration);
 the total gas flow per reactor and condition (used when the export has no flow columns); the Feed Cut-In; the measured

@@ -1,7 +1,7 @@
 ---
 title: "ILS Dashboard — Developer Guide"
 subtitle: "System architecture, formula reference and the values you may need to change"
-version: "6.14.0"
+version: "6.14.1"
 date: "December 2026"
 ---
 
@@ -64,7 +64,7 @@ Table 2: What each page does per process.
 
 1. **Run Plan** (`POST /api/process-run-plan`): `backend/services/run_plan_service.py` reads the workbook. The universal template is detected by the Plan row "Reactor role" and parsed by `run_plan_template.py` (Feed tables, Plan / catalyst loading, DOE conditions, Step 0 pre-run). The result is stored as `runPlanDashboardState`. The DOE editor (`doe_editor.js`) adds or changes conditions in the same `doeData.rows`; its own state is `ils_doe_editor`.
 2. **Offline Analysis** (`POST /api/process`, Reforming `POST /api/reforming/process`): every DHA `.XLS` in the folder is read (Isomerization `backend/loaders/xls_loader.py`; Reforming `backend/reforming/dha_loader.py`). Result: `dhaDashboardState` (Table-1/2/3) and, for Reforming, `ils_reforming_offline`.
-3. **Online Analysis** (`POST /api/process-online`): `online_analysis_service.py` reads the tab-delimited export into `dhaOnlineState`. General_MB converts units with `POST /api/online-units`. A folder of exports (or a `;` list) is merged first (`POST /api/merge-online`, Reforming `POST /api/reforming/merge-operating`; same rules). With DOE auto-fill on, the conditions are then read from the data (`POST /api/doe/infer`) and added to the DOE where it has none.
+3. **Online Analysis** (`POST /api/process-online`): `online_analysis_service.py` reads the tab-delimited export into `dhaOnlineState`. General_MB converts units with `POST /api/online-units`. A folder of exports (or a `;` list) is merged first (`POST /api/merge-online`, Reforming `POST /api/reforming/merge-operating`; same rules). The DOE editor can read conditions from the same data on request (`POST /api/doe/infer`, Run Plan → DOE → Advanced).
 4. **Calculation**: the Base table is rebuilt in the browser from `dhaOnlineState` (`calculation_table.js → reconstructBaseRows`); the Yield table is calculated on the server (`POST /api/calculate-yield-table`), which also returns the naphtha balance of the Base-table lines that have a DHA sample (`base_updates`). Reforming calls `POST /api/reforming/reactor-calc`. General_MB calls `POST /api/mass-balance`.
 5. **Outputs**: Plots, Summary Dashboard (A4), Export Complete (`POST /api/export-xlsx`), Save Run Details (`/api/run-data/runs`), History (`/api/historian/*`).
 
@@ -82,7 +82,7 @@ All keys of a run. `historian_save.js` (`STATE_KEYS`) and `run_data.js` (`source
 | `ils_liquid_state`, `ils_zmb_state`, `ils_zmb_pump`, `ils_mass_balance_state`, `ils_plot_mb` | General_MB | liquid samples, blank run, pump check, mass balance choices |
 | `ils_reforming_offline`, `ils_reforming_carbon_state`, `ils_reforming_summary_state`, `ils_reforming_reactor_lines`, `ils_reforming_calc`, `ils_reforming_calc_options`, `ils_reforming_operating_source` | Reforming | DHA rows, tables, GC lines with reactor, reactor calculation cache (keyed by a content signature), merge source + report |
 | `ils_plot_preferences`, `ils_plot_extra`, `ils_data_sync` | Plots / sync | display choices, synced file signatures |
-| `ils_doe_editor`, `ils_online_source` (localStorage `ils_doe_autofill`) | DOE editor / Online | edited and auto-filled conditions, the Run Plan file's DOE rows, last auto-fill; merge source + report (Isomerization / General_MB); auto-fill on / off |
+| `ils_doe_editor`, `ils_online_source` (localStorage `ils_doe_matrix_open`) | DOE editor / Online | edited and detected conditions, the Run Plan file's DOE rows, optional / own fields, last detection (undo); merge source + report (Isomerization / General_MB); calculated DOE table open |
 
 Table 3: State keys.
 
@@ -115,10 +115,10 @@ Table 4: Pairing and condition rules.
 | `backend/services/mass_balance.py` | **General_MB mass balance** per sample × reactor |
 | `backend/services/custom_table_service.py` | safe formula engine of the Custom table (whitelisted AST, no `eval`) |
 | `backend/services/excel_export_service.py`, `historian.py`, `run_data.py`, `sync_source.py`, `dialog_service.py` | Export Complete, run history, saved runs, OneDrive folders (searched with sub-folders; Run Plan found by name or by its Plan + DOE sheets), native file pickers |
-| `backend/services/doe_infer.py` | **DOE conditions from the operating data** (6.14.0): conditions per block from the tags, used by the DOE auto-fill |
+| `backend/services/doe_infer.py` | **DOE conditions from the operating data** (6.14.0): conditions per block from the tags, used by Run Plan → DOE → Advanced → Detect conditions |
 | `backend/reforming/` | Reforming package: `dha_loader.py`, `unknowns.py` (unknown peaks → carbon number), `service.py`, `operating.py`, `operating_merge.py` (many exports → one), **`reactor_calc.py`** (reactor sheets), `sync_source.py`, `routes.py` |
 | `features/data_integrity/` | removable plug-in: statistics and MAD outlier flags |
-| `frontend/js/` | one script per page + shared helpers (`navigation.js`, `guide.js`, `data_sync.js`, `export_complete.js`, `mb_core.js`, `online_merge.js` (folder of exports → merged import, every process), `doe_editor.js` (DOE editor, auto-fill, caution box), `reforming_*.js`) |
+| `frontend/js/` | one script per page + shared helpers (`navigation.js`, `guide.js`, `data_sync.js`, `export_complete.js`, `mb_core.js`, `online_merge.js` (folder of exports → merged import, every process), `doe_editor.js` (DOE editor, Detect conditions, caution box), `reforming_*.js`) |
 | `scripts/docs/` | builders of the user documentation, the picture guide and this guide |
 | `tests/` | pytest suite and the reference fixtures |
 
@@ -238,13 +238,13 @@ $V_{N_2}$ = DOE "N2 dilution flow (NLPH)" of the line's condition; $H_{2,inlet}$
 
 ## 5.8 DOE editor and DOE from the operating data (6.14.0)
 
-**Editor rows** (`doe_editor.js buildRows`): a condition holds block values (typed in the lead row = the first online reactor of the block) and per-reactor overrides; an offline reactor gets no row. Each online reactor gets one DOE row with the workbook's columns:
+**Editor rows** (`doe_editor.js buildRows`): a condition holds block values (typed in the lead row = the first online reactor of the block) and per-reactor overrides, plus per-reactor `comment` (→ Remarks) and `catalyst` (General_MB main column; drop-down of the Plan catalysts, blank = the reactor's Plan catalyst); an offline reactor gets no row. Optional columns ("+ More fields": `sv`, `ratio`, `gas`, Catalyst or H2) and own fields (`x:<name>`, written as extra DOE columns) use the same block / override rule. Each online reactor gets one DOE row with the workbook's columns:
 
 $$\text{Duration} = t_{end}-t_{start}\qquad H_2\,[\text{NLPH}] = \frac{\dot m_{H_2}}{M_{H_2}}V_m\quad(M_{H_2}=2,\ V_m=24.041\ \text{L/mol, template Plan C29/C30})$$
 
-$$\text{Total gas} = H_2\,[\text{NLPH}] + N_2\ \text{(General\_MB: typed)}\qquad \text{LHSV} = \frac{\dot m_{liq}}{\rho_{feed}V_{cat}}\qquad \frac{H_2}{N}\Big|_{mol} = \frac{\dot m_{H_2}/2}{\dot m_{liq}/MW_{feed}}\qquad \text{GoR} = \frac{\text{Total gas}}{\dot m_{liq}/\rho_{feed}}$$
+$$\text{Total gas} = H_2\,[\text{NLPH}] + N_2\qquad \text{LHSV} = \frac{\dot m_{liq}}{\rho_{feed}V_{cat}}\qquad \frac{H_2}{N}\Big|_{mol} = \frac{\dot m_{H_2}/2}{\dot m_{liq}/MW_{feed}}\qquad \text{GoR} = \frac{\text{Total gas}}{\dot m_{liq}/\rho_{feed}}$$
 
-Check = OK, or "Missing: …" (Start, T, P, H2 or Total gas, liquid, N2; End except for the last condition of a block, which may run open). Conditions the Run Plan file also has are replaced by the file when it is loaded again unless they were edited here; auto-filled conditions are always replaced by the file.
+A typed space velocity, ratio or total gas replaces the calculated value. Check = OK, or "Missing: …" (Start, T, P, liquid, H2 except General_MB, N2 except General_MB; End except for the last condition of a block, which may run open); in the editor such cells are outlined red. Conditions the Run Plan file also has are replaced by the file when it is loaded again unless they were edited here; detected conditions are always replaced by the file.
 
 **Conditions from the operating data** (`doe_infer.infer_conditions`). Tags per block: temperature `10i1TIC02` / `10i2TIC02`, pressure `10i1PIC01` / `10i2PIC01`; per reactor r: gas feed `01i14FIC0r` (NmL/h), N2 dilution `10i1FIC0k` / `10i2FIC0k` (NmL/h, k = position in the block), liquid `02i2FIC0r` (g/h). Steps:
 
@@ -253,7 +253,7 @@ Check = OK, or "Missing: …" (Start, T, P, H2 or Total gas, liquid, N2; End exc
 3. Stretches of fewer than 2 lines are transitions; neighbouring stretches at the same level are joined; only stretches with a reactor online are conditions. A reactor is online when ≥ 60 % of its lines have liquid ≥ 0.3 g/h (exports without liquid tags: gas ≥ 50 NmL/h; no flow tags: unknown, kept).
 4. Start = the first line after the previous condition (the first condition: the first fed line of the ramp); end = the next start, or the last line before a pause > 4 h; the last condition is open. Values = medians: T to 0.5 °C, P to 0.1 bar; $\dot m_{H_2} = \frac{F_{gas}}{1000}\frac{M_{H_2}}{V_m}$, N2 = FIC/1000.
 
-**Auto-fill** (`doe_editor.js mergeDetected`): a detected condition that starts after the end of the block's last DOE condition (or after its start, with another T/P, when it has no end) is added (its open predecessor gets the new start as end); its flows keep the previous DOE condition's values when the measured flow did not change (within ±8 %), else the measured ones. Overlapping conditions only get their blank values filled; a different T (> 1 °C) or P (> 0.3 bar) is reported, never overwritten. Runs when Online Analysis has data and `localStorage ils_doe_autofill` ≠ '0'.
+**Detect conditions** (Advanced, `doe_editor.js mergeDetected`; only when the user presses the button — nothing is filled automatically since 6.14.1): a detected condition that starts after the end of the block's last DOE condition (or after its start, with another T/P, when it has no end) is added (its open predecessor gets the new start as end); its flows keep the previous DOE condition's values when the measured flow did not change (within ±8 %), else the measured ones. Overlapping conditions only get their blank values filled; a different T (> 1 °C) or P (> 0.3 bar) is reported, never overwritten. Undo restores the DOE before the last detection.
 
 ## 5.9 Plots and Data Integrity
 
@@ -296,11 +296,11 @@ Change a value **only in the file named**, run the tests (chapter 8), increase t
 | Outlier sensitivity | 3.5 | `features/data_integrity/feature.py` (`threshold`) | Data Integrity |
 | OneDrive auto-sync interval | 5 min | `data_sync.js POLL_MS` | sync bar |
 | Sub-folder levels searched in a synced folder | 3 | `sync_source.SEARCH_DEPTH` | sync bars |
-| DOE detection tolerances | T ±1 °C, P ±0.3 bar, flows ±8 % | `doe_infer.TOLERANCE`, `FLOW_TOLERANCE`, `N2_TOLERANCE` | DOE auto-fill |
-| Flow on-levels / online share | liquid 0.3 g/h, N2 100 NmL/h, 60 % | `doe_infer.ON_LEVEL`, `ON_SHARE`, `GAS_ON` | DOE auto-fill |
-| Lines per detected condition / pause | 2 lines / 4 h | `doe_infer.MIN_LINES`, `GAP_H` | DOE auto-fill |
-| H2 molar mass and gas molar volume of the DOE | 2 g/mol, 24.041 L/mol | `doe_infer.H2_MOLAR_MASS`, `MOLAR_VOLUME`; `doe_editor.js` same names | DOE rows, auto-fill |
-| DOE tags per block / reactor | see 5.8 | `doe_infer.BLOCKS`, `GAS_TAG`, `LIQUID_TAG` | DOE auto-fill |
+| DOE detection tolerances | T ±1 °C, P ±0.3 bar, flows ±8 % | `doe_infer.TOLERANCE`, `FLOW_TOLERANCE`, `N2_TOLERANCE` | Detect conditions |
+| Flow on-levels / online share | liquid 0.3 g/h, N2 100 NmL/h, 60 % | `doe_infer.ON_LEVEL`, `ON_SHARE`, `GAS_ON` | Detect conditions |
+| Lines per detected condition / pause | 2 lines / 4 h | `doe_infer.MIN_LINES`, `GAP_H` | Detect conditions |
+| H2 molar mass and gas molar volume of the DOE | 2 g/mol, 24.041 L/mol | `doe_infer.H2_MOLAR_MASS`, `MOLAR_VOLUME`; `doe_editor.js` same names | DOE rows, Detect conditions |
+| DOE tags per block / reactor | see 5.8 | `doe_infer.BLOCKS`, `GAS_TAG`, `LIQUID_TAG` | Detect conditions |
 | Saved-run limit | 25 MB | `run_data.MAX_STATE_BYTES` | Save Run Details |
 | Export limits | 200 000 rows, 500 columns, 40 images | `excel_export_service.MAX_ROWS / MAX_COLUMNS / MAX_IMAGES` | Export Complete |
 

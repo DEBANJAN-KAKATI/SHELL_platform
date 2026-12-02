@@ -82,65 +82,97 @@ function checkBadge(check, total, unit) {
     return `<span class="rp-badge ${ok ? 'ok' : 'warn'}">${fmtAmount(total)} ${esc(unit)} · ${ok ? 'OK' : esc(check || 'check')}</span>`;
 }
 
-function barCell(value, max) {
+function barCell(value, max, color = '') {
     const n = Number(value);
     const width = hasValue(value) && Number.isFinite(n) && n > 0 && max > 0 ? Math.max(2, Math.min(100, n / max * 100)) : 0;
-    return `<td class="rp-num">${hasValue(value) ? fmtAmount(value) : '<span class="rp-dash">—</span>'}${width ? `<span class="rp-bar"><i style="width:${width.toFixed(1)}%"></i></span>` : ''}</td>`;
+    return `<td class="rp-num">${hasValue(value) ? fmtAmount(value) : '<span class="rp-dash">—</span>'}${width ? `<span class="rp-bar"><i style="width:${width.toFixed(1)}%${color ? `;background:${color}` : ''}"></i></span>` : ''}</td>`;
 }
 
+const isNumeric = v => hasValue(v) && Number.isFinite(Number(String(v).trim()));
+const unitText = u => (hasValue(u) && u !== '--' ? esc(u) : '');
+
+// 6.14.1: compact Feed layout — the text properties (ID, description, basis) as one identity line, the numbers in one
+// strip, and tables that collapse to a single line when they have no values.
 function renderFeedTemplate(q) {
     const t = feedTables;
     const keep = (value, ...text) => (feedShowEmpty || hasValue(value)) && (!q || text.join(' ').toLowerCase().includes(q));
 
-    // Feed properties: one tile per property; notes from the template as tooltip
     const props = (t.properties?.rows || []).filter(p => keep(p.value, p.label, p.value, p.unit));
-    $('#feedProps').innerHTML = props.length ? props.map(p => `
-        <div class="rp-prop${hasValue(p.value) ? '' : ' empty'}"${p.note ? ` title="${esc(p.note)}"` : ''}>
-            <span>${esc(p.label)}</span>
-            <b>${hasValue(p.value) ? fmtAmount(p.value) : '—'}${hasValue(p.unit) && p.unit !== '--' ? ` <small>${esc(p.unit)}</small>` : ''}</b>
-        </div>`).join('') : '<div class="rp-empty">No feed properties match.</div>';
+    const textProps = props.filter(p => hasValue(p.value) && !isNumeric(p.value));
+    const numProps = props.filter(p => !textProps.includes(p));
+    const idProp = textProps.find(p => /\bid\b|sample id|sl id/i.test(p.label));
+    const descProp = textProps.find(p => /descr|name|feed$/i.test(p.label) && p !== idProp);
+    const chips = textProps.filter(p => p !== idProp && p !== descProp);
+    const identity = (idProp || descProp || chips.length) ? `<div class="rp-feed-id">
+            ${idProp ? `<span class="rp-feed-code" title="${esc(idProp.label)}">${esc(idProp.value)}</span>` : ''}
+            ${descProp ? `<span class="rp-feed-desc" title="${esc(descProp.label)}">${esc(descProp.value)}</span>` : ''}
+            ${chips.map(p => `<span class="rp-tag"${p.note ? ` title="${esc(p.note)}"` : ''}>${esc(p.label)}: <b>${esc(p.value)}</b></span>`).join('')}
+        </div>` : '';
+    const stats = numProps.length ? `<div class="rp-stats">${numProps.map(p => `
+            <div class="rp-stat${hasValue(p.value) ? '' : ' empty'}"${p.note ? ` title="${esc(p.note)}"` : ''}>
+                <span>${esc(p.label)}</span>
+                <b>${hasValue(p.value) ? fmtAmount(p.value) : '—'}${unitText(p.unit) ? `<small>${unitText(p.unit)}</small>` : ''}</b>
+            </div>`).join('')}</div>` : '';
+    $('#feedProps').innerHTML = identity || stats ? identity + stats : '<div class="rp-empty">No feed properties match.</div>';
+
+    // a table without values is one slim line ("Show empty rows" shows the full template)
+    const slim = (eyebrow, title, unit, text) => `<header class="slim"><div><span class="eyebrow">${eyebrow}</span><h4>${esc(title)} <small>(${esc(unit)})</small></h4></div><span class="rp-badge muted">${text}</span></header>`;
 
     // Liquid components
     const liquid = (t.liquid?.rows || []).filter(r => (r.component || feedShowEmpty) && keep(r.weight, r.component, r.type, r.carbon_no));
+    const liquidFilled = liquid.some(r => hasValue(r.weight));
     const maxLiquid = Math.max(0, ...liquid.map(r => Number(r.weight)).filter(Number.isFinite));
-    $('#feedLiquid').innerHTML = `
-        <header><div><div class="eyebrow">LIQUID FEED</div><h4>${esc(t.liquid?.title || 'Liquid components')} <small>(${esc(t.liquid?.unit || 'wt%')})</small></h4></div>
+    $('#feedLiquid').classList.toggle('is-slim', !liquidFilled && !feedShowEmpty);
+    $('#feedLiquid').innerHTML = !liquidFilled && !feedShowEmpty
+        ? slim('LIQUID FEED', t.liquid?.title || 'Liquid components', t.liquid?.unit || 'wt%', 'no values in the Run Plan')
+        : `<header><div><span class="eyebrow">LIQUID FEED</span><h4>${esc(t.liquid?.title || 'Liquid components')} <small>(${esc(t.liquid?.unit || 'wt%')})</small></h4></div>
             ${checkBadge(t.liquid?.check, t.liquid?.total, t.liquid?.unit || 'wt%')}</header>
-        <table class="rp-table">
-            <thead><tr><th>Component</th><th>C#</th><th>Type</th><th class="rp-num">Weight (${esc(t.liquid?.unit || 'wt%')})</th><th class="rp-num">MW (g/mol)</th></tr></thead>
+        <div class="rp-scroll"><table class="rp-table">
+            <thead><tr><th>Component</th><th>C#</th><th>Type</th><th class="rp-num">${esc(t.liquid?.unit || 'wt%')}</th><th class="rp-num">MW</th></tr></thead>
             <tbody>${liquid.map(r => `<tr>
                 <td>${esc(r.component) || '<span class="rp-dash">(free row)</span>'}</td>
-                <td>${esc(r.carbon_no)}</td>
+                <td class="rp-muted">${esc(r.carbon_no)}</td>
                 <td>${hasValue(r.type) ? `<span class="rp-type t-${TYPE_CLASS[String(r.type).toLowerCase()] || 'x'}">${esc(r.type)}</span>` : ''}</td>
                 ${barCell(r.weight, maxLiquid)}
                 <td class="rp-num rp-muted">${fmtAmount(r.mw)}</td></tr>`).join('') || '<tr><td colspan="5" class="rp-empty">No liquid components with a weight.</td></tr>'}</tbody>
-        </table>`;
+        </table></div>`;
 
-    // Group-type summary
+    // Group-type summary: one stacked bar + compact rows
     const groups = (t.groups?.rows || []).filter(g => (g.group || feedShowEmpty) && keep(g.weight, g.group));
+    const groupsFilled = groups.filter(g => hasValue(g.weight) && Number(g.weight) > 0);
     const maxGroup = Math.max(0, ...groups.map(g => Number(g.weight)).filter(Number.isFinite));
-    $('#feedGroups').innerHTML = `
-        <header><div><div class="eyebrow">LIQUID FEED</div><h4>${esc(t.groups?.title || 'Group-type summary')} <small>(${esc(t.groups?.unit || 'wt%')})</small></h4></div>
+    const palette = ['#1d4ed8', '#047857', '#b45309', '#6d28d9', '#be185d', '#0e7490', '#64748b', '#a16207'];
+    const total = groupsFilled.reduce((a, g) => a + Number(g.weight), 0);
+    $('#feedGroups').classList.toggle('is-slim', !groupsFilled.length && !feedShowEmpty);
+    $('#feedGroups').innerHTML = !groupsFilled.length && !feedShowEmpty
+        ? slim('LIQUID FEED', t.groups?.title || 'Group-type summary', t.groups?.unit || 'wt%', 'no values in the Run Plan')
+        : `<header><div><span class="eyebrow">LIQUID FEED</span><h4>${esc(t.groups?.title || 'Group-type summary')} <small>(${esc(t.groups?.unit || 'wt%')})</small></h4></div>
             ${checkBadge(t.groups?.check, t.groups?.total, t.groups?.unit || 'wt%')}</header>
+        ${total > 0 ? `<div class="rp-stack">${groupsFilled.map((g, i) => `<i style="width:${(Number(g.weight) / total * 100).toFixed(2)}%;background:${palette[i % palette.length]}" title="${esc(g.group)}: ${fmtAmount(g.weight)}"></i>`).join('')}</div>` : ''}
         <table class="rp-table">
-            <thead><tr><th>Group</th><th class="rp-num">Weight (${esc(t.groups?.unit || 'wt%')})</th><th>Check</th></tr></thead>
-            <tbody>${groups.map(g => `<tr><td>${esc(g.group) || '<span class="rp-dash">(free row)</span>'}</td>${barCell(g.weight, maxGroup)}<td class="rp-muted">${esc(g.check)}</td></tr>`).join('')
-                || '<tr><td colspan="3" class="rp-empty">No group-type values.</td></tr>'}</tbody>
+            <tbody>${groups.map(g => {
+                const i = groupsFilled.indexOf(g);
+                return `<tr><td>${i >= 0 ? `<span class="rp-dot" style="background:${palette[i % palette.length]}"></span>` : '<span class="rp-dot"></span>'}${esc(g.group) || '<span class="rp-dash">(free row)</span>'}</td>${barCell(g.weight, maxGroup, i >= 0 ? palette[i % palette.length] : '')}</tr>`;
+            }).join('') || '<tr><td colspan="2" class="rp-empty">No group-type values.</td></tr>'}</tbody>
         </table>`;
 
     // Gas feed composition + gas feed settings
     const gas = (t.gas?.rows || []).filter(g => (g.component || feedShowEmpty) && keep(g.value, g.component));
+    const gasFilled = gas.some(g => hasValue(g.value));
     const maxGas = Math.max(0, ...gas.map(g => Number(g.value)).filter(Number.isFinite));
     const settings = (t.gas?.settings || []).filter(x => keep(x.value, x.label, x.value));
-    $('#feedGas').innerHTML = `
-        <header><div><div class="eyebrow">GAS FEED</div><h4>${esc(t.gas?.title || 'Gas feed composition')} <small>(${esc(t.gas?.unit || 'mol%')})</small></h4></div>
+    $('#feedGas').classList.toggle('is-slim', !gasFilled && !settings.length && !feedShowEmpty);
+    $('#feedGas').innerHTML = !gasFilled && !settings.length && !feedShowEmpty
+        ? slim('GAS FEED', t.gas?.title || 'Gas feed composition', t.gas?.unit || 'mol%', 'no values in the Run Plan')
+        : `<header><div><span class="eyebrow">GAS FEED</span><h4>${esc(t.gas?.title || 'Gas feed composition')} <small>(${esc(t.gas?.unit || 'mol%')})</small></h4></div>
             ${checkBadge(t.gas?.check, t.gas?.total, t.gas?.unit || 'mol%')}</header>
-        ${settings.length ? `<div class="rp-settings">${settings.map(x => `<div class="rp-chip"${x.note ? ` title="${esc(x.note)}"` : ''}><span>${esc(x.label)}</span><b>${hasValue(x.value) ? fmtAmount(x.value) : '—'}${hasValue(x.unit) && x.unit !== '--' ? ` ${esc(x.unit)}` : ''}</b></div>`).join('')}</div>` : ''}
+        ${settings.length ? `<div class="rp-settings">${settings.map(x => `<span class="rp-tag"${x.note ? ` title="${esc(x.note)}"` : ''}>${esc(x.label)}: <b>${hasValue(x.value) ? fmtAmount(x.value) : '—'}${unitText(x.unit) ? ` ${unitText(x.unit)}` : ''}</b></span>`).join('')}</div>` : ''}
         <table class="rp-table">
-            <thead><tr><th>Component</th><th class="rp-num">Value (${esc(t.gas?.unit || 'mol%')})</th><th>Check</th></tr></thead>
-            <tbody>${gas.map(g => `<tr><td>${esc(g.component) || '<span class="rp-dash">(free row)</span>'}</td>${barCell(g.value, maxGas)}<td class="rp-muted">${esc(g.check)}</td></tr>`).join('')
-                || '<tr><td colspan="3" class="rp-empty">No gas composition values.</td></tr>'}</tbody>
+            <tbody>${gas.map(g => `<tr><td>${esc(g.component) || '<span class="rp-dash">(free row)</span>'}</td>${barCell(g.value, maxGas)}${hasValue(g.check) && String(g.check).toUpperCase() !== 'OK' ? `<td class="rp-muted">${esc(g.check)}</td>` : ''}</tr>`).join('')
+                || '<tr><td colspan="2" class="rp-empty">No gas composition values.</td></tr>'}</tbody>
         </table>`;
+    // the liquid card spans the left column only when it has a table
+    $('#feedGrid')?.classList.toggle('no-liquid', !liquidFilled && !feedShowEmpty);
 
     const filled = rows => rows.filter(r => hasValue(r.weight ?? r.value)).length;
     if ($('#feedSummary')) {

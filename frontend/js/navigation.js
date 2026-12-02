@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Step-by-step guide on every page (6.9.11)
     if (!document.querySelector('script[src*="guide.js"]')) {
         const guideScript = document.createElement('script');
-        guideScript.src = '/frontend/js/guide.js?v=4';
+        guideScript.src = '/frontend/js/guide.js?v=5';
         document.head.appendChild(guideScript);
     }
 
